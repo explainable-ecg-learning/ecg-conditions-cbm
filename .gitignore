@@ -205,3 +205,17 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+
+# Project-specific exclusions (ECG-Conditions-CBM)
+.venv/
+data/cache/
+runs/
+checkpoints/
+*.pt
+*.pth
+*.h5
+*.hdf5
+*.parquet
+explorer/vercel/
+experiments/results_dev/

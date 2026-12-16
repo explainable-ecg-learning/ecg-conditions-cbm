@@ -1,0 +1,39 @@
+# syntax=docker/dockerfile:1
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONPATH=/app \
+    EXPLORER_MODE=precalc \
+    PRECALC_DIR=/app/precalc \
+    EXPLORER_PORT=8044
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY explorer/requirements-precalc.txt /app/explorer/requirements-precalc.txt
+RUN pip install --upgrade pip \
+    && pip install -r /app/explorer/requirements-precalc.txt
+
+# Copy standalone pure-NumPy Explorer + precalculated chunks + 300-DPI figures (no PyTorch/HDF5/checkpoints)
+COPY explorer/app.py /app/explorer/app.py
+COPY explorer/precalc_backend.py /app/explorer/precalc_backend.py
+COPY explorer/index.html /app/explorer/index.html
+COPY explorer/static/ /app/explorer/static/
+COPY explorer/vercel/static/precalc/ /app/precalc/
+COPY assets/ /app/assets/
+
+RUN useradd --create-home --shell /bin/bash appuser \
+    && chown -R appuser:appuser /app
+USER appuser
+
+EXPOSE 8044
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD curl -fsS http://127.0.0.1:8044/health || exit 1
+
+CMD ["uvicorn", "explorer.app:app", "--host", "0.0.0.0", "--port", "8044"]

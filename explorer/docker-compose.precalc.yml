@@ -1,0 +1,14 @@
+services:
+  explorer-precalc:
+    build:
+      context: ..
+      dockerfile: explorer/Dockerfile.precalc
+    image: ecg-conditions-cbm-explorer:precalc
+    container_name: ecg-conditions-cbm-explorer-precalc
+    ports:
+      - "${EXPLORER_HOST:-127.0.0.1}:${EXPLORER_PORT:-8044}:8044"
+    environment:
+      EXPLORER_MODE: "precalc"
+      PRECALC_DIR: "/app/precalc"
+      EXPLORER_PORT: "8044"
+    restart: unless-stopped

@@ -1,0 +1,43 @@
+# Unified configuration for PTB-XL Clinical 12-Lead (60-concept) multi-label conditions benchmark
+data:
+  ecg_data_repo: "../ecg-data-repo"
+  sampling_rate: 100
+  extract_sr: 500
+  max_error_severity: 2
+  cache_dir: "data/cache/full"
+
+concepts:
+  concept_set: "clinical_12lead"
+  q_lo: 0.01
+  q_hi: 0.99
+  clip_z: 4.0
+
+model:
+  type: "cbm_detached"   # cbm_detached | cbm_joint | cem | multitask | blackbox
+  in_channels: 12
+  base_channels: 64
+  emb_size: 16
+  dropout: 0.2
+  mc_dropout_rate: 0.1
+  task_hidden_dim: 0
+  rand_int_prob: 0.25
+  use_uncertainty: true
+  detach_uncertainty: true
+
+training:
+  seed: 42
+  task: "superdiagnostic"   # superdiagnostic | subdiagnostic | rhythm
+  epochs: 50
+  stage1_epochs: 35
+  stage2_epochs: 25
+  batch_size: 128
+  lr: 1.0e-3
+  stage2_lr: 3.0e-3
+  weight_decay: 1.0e-4
+  pos_weight_max: 10.0
+  lambda_concept_start: 1.0
+  lambda_concept_end: 0.5
+  var_reg_weight: 1.0e-3
+  early_stopping_patience: 10
+  bf16: true
+  num_workers: 4

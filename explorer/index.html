@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>ECG-Conditions-CBM · Interpretable 12-Lead Cardiac Conditions Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,300;0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="static/styles.css" />
+</head>
+
+<body>
+  <header class="site-topbar">
+    <div class="page-wrap topbar-inner">
+      <div class="brand-group">
+        <a class="brand-link" href="#top">
+          <span class="brand-thin">ECG-Conditions</span> <span class="brand-bold">CBM &amp; CEM</span>
+        </a>
+        <span class="brand-sub">100 Hz Calibrated mV · PTB-XL &amp; Zero-Shot OOD</span>
+      </div>
+
+      <nav class="primary-nav" role="tablist" aria-label="Explorer Views">
+        <button class="nav-tab active" role="tab" aria-selected="true" data-tab="workspace" id="tab-btn-workspace">
+          Workspace
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="pruning" id="tab-btn-pruning">
+          Pruning &amp; Relations
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="benchmarks" id="tab-btn-benchmarks">
+          Benchmarks &amp; SOTA
+        </button>
+      </nav>
+
+      <div id="mode-badge" class="badge">
+        <span class="spinner" aria-hidden="true"></span> Initializing…
+      </div>
+    </div>
+    <div id="global-loading-bar" class="global-loading-bar" aria-hidden="true"></div>
+  </header>
+
+  <main id="top" class="page-wrap">
+    <!-- ════════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 1: WORKSPACE                                                     -->
+    <!-- ════════════════════════════════════════════════════════════════════ -->
+    <section id="tab-workspace" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-workspace">
+      <div class="masthead-compact">
+        <div class="masthead-copy">
+          <span class="masthead-kicker">Interpretable 12-Lead ECG · Multi-Label Cardiac Conditions</span>
+          <h1 class="masthead-h1">
+            <span class="name-light">Calibrated Waveform Bottlenecks</span>
+            <span class="name-bold">with Causal Concept Interventions</span>
+          </h1>
+        </div>
+        <div class="paradigm-pills" aria-label="Model families">
+          <span class="p-pill p-pill--cbm" title="2-stage sequential bottleneck: zero task gradient leakage">cbm_detached</span>
+          <span class="p-pill p-pill--cbm" title="Jointly trained linear concept bottleneck">cbm_joint</span>
+          <span class="p-pill p-pill--cem" title="Non-saturating continuous + binary/presence concept embeddings">cem</span>
+          <span class="p-pill" title="Shared encoder with auxiliary concept head">multitask</span>
+          <span class="p-pill" title="Unconstrained SEResNet1D baseline">blackbox</span>
+        </div>
+      </div>
+
+      <!-- ── Controls & Record Browser ──────────────────────────────────── -->
+      <section class="controls" aria-label="Dataset, Task, Model, and Record Filters">
+        <div class="control-row control-row--primary">
+          <div class="ctrl-field">
+            <label for="dataset-select">Dataset</label>
+            <select id="dataset-select">
+              <option value="">Loading datasets…</option>
+            </select>
+          </div>
+
+          <div class="ctrl-field">
+            <label for="task-select">Task</label>
+            <select id="task-select">
+              <option value="superdiagnostic">superdiagnostic (5)</option>
+              <option value="subdiagnostic">subdiagnostic (23)</option>
+              <option value="rhythm">rhythm (12)</option>
+            </select>
+          </div>
+
+          <div class="ctrl-field">
+            <label for="concept-set-select">Concept Set</label>
+            <select id="concept-set-select">
+              <option value="ALL">All Tiers</option>
+              <option value="minimal">minimal (12)</option>
+              <option value="rich">rich (38)</option>
+              <option value="clinical_12lead">clinical_12lead (60)</option>
+              <option value="hybrid">hybrid (87 / 75)</option>
+            </select>
+          </div>
+
+          <div class="ctrl-field ctrl-field--wide">
+            <label for="model-select">Model Run</label>
+            <select id="model-select">
+              <option value="">Loading models…</option>
+            </select>
+          </div>
+
+          <div class="ctrl-meta-pills">
+            <span id="concept-set-pill" class="meta-pill">—</span>
+            <span id="model-info-pill" class="meta-pill">—</span>
+          </div>
+        </div>
+
+        <div id="best-models-bar" class="best-models-bar" aria-label="Best models by task"></div>
+
+        <div class="control-row control-row--filters">
+          <div class="ctrl-field">
+            <label for="filter-condition">Condition</label>
+            <select id="filter-condition">
+              <option value="">All</option>
+            </select>
+          </div>
+
+          <label class="chk-inline" title="Show only 0_clean audited records">
+            <input id="filter-clean" type="checkbox" />
+            <span>0_clean only</span>
+          </label>
+
+          <div class="ctrl-field ctrl-field--search">
+            <label for="filter-q">Search</label>
+            <input id="filter-q" type="text" placeholder="Record ID / label…" />
+          </div>
+
+          <button id="clear-filters-btn" class="secondary-btn small-btn" type="button">Clear Filters</button>
+        </div>
+
+        <!-- Paginated Record List -->
+        <div class="record-browser">
+          <div class="record-browser-bar">
+            <div class="record-browser-title">
+              Records <span id="records-total-label" class="mono-muted">(0)</span>
+            </div>
+            <div class="pagination-controls">
+              <button id="page-prev-btn" class="secondary-btn small-btn" type="button" disabled>‹ Prev Page</button>
+              <span id="page-info-label" class="mono-muted">Page 1 / 1</span>
+              <button id="page-next-btn" class="secondary-btn small-btn" type="button" disabled>Next Page ›</button>
+              <span class="divider-v"></span>
+              <button id="rec-prev-btn" class="secondary-btn small-btn" type="button" title="Previous record">↑ Prev</button>
+              <button id="rec-next-btn" class="secondary-btn small-btn" type="button" title="Next record">Next ↓</button>
+            </div>
+          </div>
+          <div id="record-list-wrap" class="record-list-wrap">
+            <table class="record-table" aria-label="Filtered ECG records">
+              <thead>
+                <tr>
+                  <th>Record ID</th>
+                  <th>Superdiagnostic</th>
+                  <th>Subdiagnostic</th>
+                  <th>Rhythm</th>
+                  <th>Quality</th>
+                </tr>
+              </thead>
+              <tbody id="record-list-body">
+                <tr><td colspan="5" class="hint-cell">Loading records…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── 12-Lead Calibrated mV ECG Viewer ───────────────────────────── -->
+      <section class="card viewer-card" id="ecg-viewer-card">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">01</span> 12-Lead Calibrated Physical mV ECG
+            <span id="record-meta" class="meta-label">Select a record</span>
+          </h2>
+          <div class="viewer-toolbar">
+            <div class="tab-group" id="ecg-view-toggle" role="group" aria-label="ECG layout">
+              <button class="tab-btn active" data-view="single" type="button">Single Lead</button>
+              <button class="tab-btn" data-view="territory" type="button">Territorial Zoom</button>
+              <button class="tab-btn" data-view="grid4x3" type="button">12-Lead 4×3</button>
+            </div>
+            <select id="territory-select" style="display:none" aria-label="Select ECG territory">
+              <option value="inferior">Inferior (II, III, aVF)</option>
+              <option value="anterior">Anterior (V1, V2, V3, V4)</option>
+              <option value="lateral">Lateral (I, aVL, V5, V6)</option>
+              <option value="conduction">Conduction / LVH (V1, V5, V6, aVL)</option>
+            </select>
+            <label class="chk-inline" title="Lock Y-axis to standard 10 mm/mV (±1.5 mV) clinical paper scale">
+              <input id="ecg-fixed-scale-chk" type="checkbox" checked />
+              <span>25 mm/s · 10 mm/mV</span>
+            </label>
+            <span id="ecg-hover-readout" class="hover-readout">Hover waveform for (t, mV)</span>
+          </div>
+        </div>
+
+        <div id="lead-pills-bar" class="lead-pills-bar" role="group" aria-label="Select ECG lead"></div>
+        <div id="ecg-svg-container" class="ecg-svg-container">
+          <div class="hint"><span class="spinner" aria-hidden="true"></span> Waiting for ECG waveform…</div>
+        </div>
+      </section>
+
+      <!-- ── Prediction & Concept Intervention Workspace ────────────────── -->
+      <div class="workspace-grid">
+        <!-- Multi-Label Condition Prediction Card -->
+        <section class="card pred-card" id="prediction-card">
+          <div class="section-header">
+            <h2 class="cv-heading">
+              <span class="act-num">02</span> Multi-Label Conditions (±σ)
+            </h2>
+            <div id="delta-badges" class="delta-badges"></div>
+          </div>
+
+          <div id="prediction-loading" class="loading-pill" style="display:none">
+            <span class="spinner" aria-hidden="true"></span><span>Running inference…</span>
+          </div>
+
+          <div class="pred-subblock">
+            <div class="pred-subhead">
+              <span class="subblock-title" id="pred-task-title">Condition Probabilities</span>
+              <span id="pred-unc-label" class="mono-muted"></span>
+            </div>
+            <div id="pred-kpi-row" class="age-kpi-row">
+              <div class="age-kpi">
+                <div class="age-kpi-val" id="pred-pos-val">—</div>
+                <div class="age-kpi-lbl">Predicted + / True +</div>
+              </div>
+              <div class="age-kpi">
+                <div class="age-kpi-val" id="pred-top-val">—</div>
+                <div class="age-kpi-lbl">Top Condition</div>
+              </div>
+              <div class="age-kpi">
+                <div class="age-kpi-val" id="pred-sigma-val">—</div>
+                <div class="age-kpi-lbl">Mean Total σ</div>
+              </div>
+            </div>
+            <div id="pred-baseline-compare" class="baseline-compare-line"></div>
+            <div class="subblock-caption">
+              Click a condition bar to inspect its learned concept weights (<code>|</code> = val threshold, whisker = ±1σ).
+            </div>
+            <div id="conditions-prob-chart" class="d3-chart-box"></div>
+          </div>
+        </section>
+
+        <!-- Interactive Concept Intervention Panel -->
+        <section class="card concepts-card" id="concepts-card">
+          <div class="section-header">
+            <h2 class="cv-heading">
+              <span class="act-num">03</span> Concept Bottleneck &amp; Live Interventions
+            </h2>
+            <div class="intervention-actions">
+              <label class="chk-inline" title="Apply physiological wave-absence, QTc, ST_dev_max_abs, V1 & Sokolow-Lyon coupling rules">
+                <input id="preserve-coupling-chk" type="checkbox" checked />
+                <span>Preserve Coupling</span>
+              </label>
+              <button id="apply-gt-btn" class="secondary-btn small-btn" type="button"
+                title="Clamp all observed ground-truth concepts from 500 Hz NeuroKit2 + SCP flags">
+                Apply GT Concepts
+              </button>
+              <button id="reset-int-btn" class="secondary-btn small-btn" type="button" disabled>
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <div id="intervention-note" class="intervention-note">
+            Select a record and model to inspect concept activations, uncertainty, and learned weights.
+          </div>
+
+          <div id="counterfactual-bar" class="cf-bar">
+            <div class="cf-row">
+              <span class="cf-label">Counterfactual Presets:</span>
+              <div id="cf-presets-row" class="cf-presets-row"></div>
+            </div>
+            <div class="cf-row cf-actions-row">
+              <span class="cf-label">Auto-Steer Focused:</span>
+              <button id="cf-auto-flip-btn" class="primary-btn small-btn" type="button">⇄ Auto-Flip</button>
+              <button id="cf-steer-up-btn" class="secondary-btn small-btn" type="button">↑ Raise</button>
+              <button id="cf-steer-down-btn" class="secondary-btn small-btn" type="button">↓ Suppress</button>
+              <label class="chk-inline" title="Restrict greedy counterfactual steering strictly to the discovered Min-Set (Δ ≤ 0.01)">
+                <input id="cf-minset-only-chk" type="checkbox" />
+                <span>Min-Set only</span>
+              </label>
+            </div>
+            <div id="cf-result-banner" class="cf-result-banner" style="display:none"></div>
+          </div>
+
+          <div class="concept-legend-strip">
+            <span class="leg-item"><span class="swatch-bar"></span>Pred ± 1σ (norm)</span>
+            <span class="leg-item"><span class="dot-gt"></span>GT marker</span>
+            <span class="leg-item">
+              <label for="focus-condition-select">Weights for:</label>
+              <select id="focus-condition-select" class="compact-select"></select>
+            </span>
+            <div class="tab-group tab-group--compact" id="concept-minset-filter" role="group" aria-label="Filter concepts by minimum set">
+              <button class="tab-btn active" data-minset="ALL" type="button">All Concepts</button>
+              <button class="tab-btn" data-minset="delta_0_010" type="button" title="Show only discovered Min-Set (Δ ≤ 0.01 val AUROC)">Min Δ≤0.01</button>
+              <button class="tab-btn" data-minset="delta_0_020" type="button" title="Show only discovered Min-Set (Δ ≤ 0.02 val AUROC)">Min Δ≤0.02</button>
+            </div>
+            <span class="leg-item"><span class="pill-sample pill-sample--pin">PIN</span>Override</span>
+          </div>
+
+          <div id="predictor-contrib-box" class="predictor-contrib-box" style="display:none"></div>
+
+          <div id="concepts-groups-container" class="concepts-groups-container">
+            <div class="hint">No concept predictions loaded yet.</div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 2: CONCEPT PRUNING & CONCEPT-TO-CONDITION RELATIONS              -->
+    <!-- ════════════════════════════════════════════════════════════════════ -->
+    <section id="tab-pruning" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-pruning" style="display:none">
+      <div class="masthead-compact">
+        <div class="masthead-copy">
+          <span class="masthead-kicker">Zero-Leakage Pruning · TaskHead Linear Relations</span>
+          <h1 class="masthead-h1">
+            <span class="name-light">Minimum Concept Sets</span>
+            <span class="name-bold">&amp; Learned Concept → Condition Graphs</span>
+          </h1>
+        </div>
+        <div class="viewer-toolbar">
+          <label for="pruning-run-select">Pruning Curve</label>
+          <select id="pruning-run-select"></select>
+          <div class="tab-group" id="pruning-split-toggle" role="group" aria-label="Pruning curve evaluation split">
+            <button class="tab-btn active" data-split="test" type="button">Fold-10 Test</button>
+            <button class="tab-btn" data-split="val" type="button">Fold-9 Val</button>
+          </div>
+          <div class="tab-group" id="pruning-bar-metric-toggle" role="group" aria-label="Cross-task summary metric">
+            <button class="tab-btn active" data-metric="k" type="button">Concepts (k*)</button>
+            <button class="tab-btn" data-metric="fold10" type="button">Fold-10 AUROC</button>
+            <button class="tab-btn" data-metric="ood" type="button">Zero-Shot OOD</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 01 General Min-Set Overview & Pruning Curves -->
+      <section class="card">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">01</span> General Min-Set Performance &amp; Zero-Leakage Pruning Curves
+            <span id="pruning-source-label" class="meta-label"></span>
+          </h2>
+        </div>
+
+        <div id="pruning-kpi-strip" class="kpi-strip"></div>
+
+        <div class="bench-viz-grid">
+          <div class="viz-panel">
+            <div class="section-header" style="margin-bottom:0.35rem">
+              <div class="pipe-panel-title" style="margin-bottom:0">Concept Pruning Curves (Greedy · Group-Lasso · Weight-Norm · Zero-Mask)</div>
+              <span id="pruning-hover-readout" class="hover-readout">Hover curve point for k &amp; AUROC</span>
+            </div>
+            <div id="pruning-curves-chart"></div>
+          </div>
+          <div class="viz-panel">
+            <div class="pipe-panel-title">Cross-Task &amp; Mean (All 6) Min-Set Comparison</div>
+            <div id="pruning-summary-chart"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 Minimum Concept Sets Table & Concept Explorer -->
+      <section class="card">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">02</span> Minimum Concept Sets Table &amp; Selected Concept Chips
+          </h2>
+          <div class="viewer-toolbar">
+            <div class="tab-group" id="pruning-delta-toggle" role="group" aria-label="Pruning tolerance">
+              <button class="tab-btn active" data-delta="delta_0_010" type="button">Min Set (Δ ≤ 0.01)</button>
+              <button class="tab-btn" data-delta="delta_0_020" type="button">Min Set (Δ ≤ 0.02)</button>
+            </div>
+            <button id="pruning-inspect-btn" class="primary-btn small-btn" type="button">Inspect Min-Set in Workspace →</button>
+          </div>
+        </div>
+
+        <div id="pruning-summary-table" class="table-scroll">
+          <div class="hint">Loading concept pruning results…</div>
+        </div>
+        <div id="pruning-concepts-panel" class="pruning-concepts-panel"></div>
+      </section>
+
+      <!-- 03 Concept -> Condition Relations (TaskHead Weights) -->
+      <section class="card">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">03</span> Learned Concept → Condition Relations (Linear TaskHead Weights W)
+          </h2>
+          <div class="viewer-toolbar">
+            <label for="relations-run-select">Linear CBM</label>
+            <select id="relations-run-select"></select>
+            <select id="relations-subset-select" class="compact-select" aria-label="Select displayed concept subset">
+              <option value="top18">Top 18 by max|W|</option>
+              <option value="top12">Top 12 by max|W|</option>
+              <option value="top24">Top 24 by max|W|</option>
+              <option value="min10">Discovered Min-Set (Δ ≤ 0.01)</option>
+            </select>
+            <span id="relations-hover-readout" class="hover-readout">Hover node, edge, or group cell</span>
+          </div>
+        </div>
+
+        <div class="relations-viz-grid">
+          <div class="viz-panel">
+            <div class="pipe-panel-title">Bipartite Concept → Condition Flow (+W Promotes · −W Suppresses)</div>
+            <div id="relations-bipartite-chart"></div>
+          </div>
+          <div class="viz-panel">
+            <div class="pipe-panel-title">Physiological Group Importance (Mean |W| Across All Concepts)</div>
+            <div id="relations-group-heatmap"></div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 3: BENCHMARKS & SOTA                                             -->
+    <!-- ════════════════════════════════════════════════════════════════════ -->
+    <section id="tab-benchmarks" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-benchmarks" style="display:none">
+      <div class="masthead-compact">
+        <div class="masthead-copy">
+          <span class="masthead-kicker">27-Run Matrix · Leakage Audits · Zenodo 7610236</span>
+          <h1 class="masthead-h1">
+            <span class="name-light">PTB-XL Fold-10, Zero-Shot OOD</span>
+            <span class="name-bold">&amp; Concept Faithfulness Benchmarks</span>
+          </h1>
+        </div>
+        <div class="viewer-toolbar">
+          <div class="tab-group" id="bench-task-filter" role="group" aria-label="Filter benchmarks by task">
+            <button class="tab-btn active" data-task="ALL" type="button">All Tasks</button>
+            <button class="tab-btn" data-task="superdiagnostic" type="button">superdiagnostic</button>
+            <button class="tab-btn" data-task="subdiagnostic" type="button">subdiagnostic</button>
+            <button class="tab-btn" data-task="rhythm" type="button">rhythm</button>
+          </div>
+          <div class="tab-group" id="bench-cs-filter" role="group" aria-label="Filter benchmarks by concept set">
+            <button class="tab-btn active" data-cs="ALL" type="button">All Sets</button>
+            <button class="tab-btn" data-cs="minimal" type="button">minimal (12)</button>
+            <button class="tab-btn" data-cs="rich" type="button">rich (38)</button>
+            <button class="tab-btn" data-cs="clinical_12lead" type="button">clinical (60)</button>
+            <button class="tab-btn" data-cs="hybrid" type="button">hybrid (87/75)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Best Models by Task Summary Cards -->
+      <section class="card">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">00</span> Best Models by Task (Superdiagnostic · Subdiagnostic · Rhythm)
+          </h2>
+        </div>
+        <div id="benchmarks-best-models" class="best-models-grid">
+          <div class="hint">Loading best models…</div>
+        </div>
+      </section>
+
+      <!-- PTB-XL Fold 10 Summary Table -->
+      <section class="card">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">01</span> PTB-XL Fold-10 Test Performance &amp; Leakage Audits
+            <span id="bench-runs-count" class="meta-label"></span>
+          </h2>
+        </div>
+        <div id="benchmarks-ptbxl-table" class="table-scroll">
+          <div class="hint">Loading benchmark summary…</div>
+        </div>
+      </section>
+
+      <!-- Zero-Shot OOD Summary Table -->
+      <section class="card">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">02</span> Zero-Shot External OOD Generalization (Georgia · Chapman-Shaoxing · CODE-15%)
+          </h2>
+        </div>
+        <div id="benchmarks-ood-table" class="table-scroll">
+          <div class="hint">Loading OOD summary…</div>
+        </div>
+      </section>
+
+      <!-- D3 Intervention Curves & Attributions -->
+      <section class="card">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">03</span> Test-Time Intervention Curves &amp; Run Attributions
+          </h2>
+          <div class="viewer-toolbar">
+            <label for="bench-run-select">Inspect Run</label>
+            <select id="bench-run-select"></select>
+            <div class="tab-group" id="bench-curve-metric-toggle" role="group" aria-label="Intervention curve metric">
+              <button class="tab-btn active" data-metric="macro_auroc" type="button">Macro AUROC ↑</button>
+              <button class="tab-btn" data-metric="micro_auroc" type="button">Micro AUROC ↑</button>
+              <button class="tab-btn" data-metric="macro_auprc" type="button">Macro AUPRC ↑</button>
+              <button class="tab-btn" data-metric="macro_f1" type="button">Macro F1 ↑</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bench-viz-grid">
+          <div class="viz-panel">
+            <div class="pipe-panel-title">Intervention Curve (Solid: Uncertainty · Dashed: Random · Dotted: Clinical Group)</div>
+            <div id="bench-intervention-chart"></div>
+          </div>
+          <div class="viz-panel">
+            <div class="pipe-panel-title">Per-Class Fold-10 AUROC (Overall vs 0_clean)</div>
+            <div id="bench-perclass-chart"></div>
+          </div>
+        </div>
+
+        <div class="viz-panel" style="margin-top:0.85rem">
+          <div class="section-header" style="margin-bottom:0.4rem">
+            <div class="pipe-panel-title" style="margin-bottom:0">
+              Top Counterfactual Concept Drivers (Condition × Concept Perturbation)
+            </div>
+            <div class="ctrl-field">
+              <label for="bench-cf-class-select">Condition</label>
+              <select id="bench-cf-class-select" class="compact-select"></select>
+            </div>
+          </div>
+          <div id="bench-cf-chart"></div>
+        </div>
+      </section>
+
+      <!-- Zenodo 7610236 Extractor Audit -->
+      <section class="card">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">04</span> Zenodo 7610236 Concept Extractor Audit &amp; Clinical Separation
+            <span id="zenodo-meta-label" class="meta-label"></span>
+          </h2>
+        </div>
+        <div id="zenodo-kpi-strip" class="kpi-strip"></div>
+        <div class="bench-viz-grid">
+          <div class="viz-panel">
+            <div class="pipe-panel-title">Zenodo 7610236 Overlapping Wave &amp; Interval Fidelity</div>
+            <div id="zenodo-overlap-table" class="table-scroll"></div>
+            <div class="pipe-panel-title" style="margin-top:0.85rem">Clinical Condition Separation (Dir AUROC)</div>
+            <div id="zenodo-clinical-table" class="table-scroll"></div>
+          </div>
+          <div class="viz-panel">
+            <div class="pipe-panel-title">All 64 Extracted Signal Concepts · Coverage &amp; Distribution</div>
+            <div id="zenodo-sanity-table" class="table-scroll table-scroll--tall"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Published PTB-XL SOTA & Sibling CBM Comparison -->
+      <section class="card">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">05</span> Published PTB-XL SOTA &amp; Sibling CBM Comparison
+            <span class="meta-label">Ours train from scratch (100 Hz, severity ≤ 2, N = 2,103)</span>
+          </h2>
+          <div class="viewer-toolbar">
+            <div class="tab-group" id="sota-task-toggle" role="group" aria-label="Select SOTA comparison task">
+              <button class="tab-btn active" data-task="superdiagnostic" type="button">superdiagnostic (5)</button>
+              <button class="tab-btn" data-task="subdiagnostic" type="button">subdiagnostic (23)</button>
+              <button class="tab-btn" data-task="rhythm" type="button">rhythm (12)</button>
+            </div>
+          </div>
+        </div>
+        <div class="bench-viz-grid">
+          <div class="viz-panel">
+            <div class="pipe-panel-title">PTB-XL Fold-10 Macro AUROC Comparison</div>
+            <div id="sota-bar-chart"></div>
+          </div>
+          <div class="viz-panel">
+            <div class="pipe-panel-title">Literature, SSL Foundation, Sibling CBM &amp; Ours</div>
+            <div id="sota-table" class="table-scroll table-scroll--tall"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Publication Figures Gallery (300 DPI) -->
+      <section class="card">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">06</span> Publication Figures Gallery (300 DPI)
+            <span id="figures-count-label" class="meta-label"></span>
+          </h2>
+        </div>
+        <div id="figures-gallery" class="figures-gallery">
+          <div class="hint">Loading publication figures…</div>
+        </div>
+      </section>
+    </section>
+
+    <!-- Figure Lightbox Modal -->
+    <div id="figure-lightbox" class="figure-lightbox" role="dialog" aria-modal="true" aria-labelledby="figure-lightbox-title" style="display:none">
+      <div class="figure-lightbox-backdrop" id="figure-lightbox-backdrop"></div>
+      <div class="figure-lightbox-dialog">
+        <div class="figure-lightbox-head">
+          <div>
+            <span id="figure-lightbox-cat" class="p-pill"></span>
+            <h3 id="figure-lightbox-title">Figure</h3>
+          </div>
+          <div class="viewer-toolbar">
+            <a id="figure-lightbox-download" class="secondary-btn small-btn" href="#" target="_blank" rel="noopener">Open Full PNG ↗</a>
+            <button id="figure-lightbox-close" class="secondary-btn small-btn" type="button">Close ✕</button>
+          </div>
+        </div>
+        <div class="figure-lightbox-body">
+          <img id="figure-lightbox-img" src="" alt="" />
+        </div>
+        <p id="figure-lightbox-caption" class="figure-lightbox-caption"></p>
+      </div>
+    </div>
+
+    <footer class="minimal-footer">
+      <div class="minimal-footer-row">
+        <span>ECG-Conditions-CBM · PTB-XL (Folds 1–8 / 9 / 10), Zenodo 7610236, Georgia, Chapman-Shaoxing &amp; CODE-15%</span>
+        <span class="meta-label">Calibrated 100 Hz mV · FastAPI + D3 v7 &amp; Static Bundle</span>
+      </div>
+    </footer>
+  </main>
+
+  <script src="static/d3.v7.min.js"></script>
+  <script src="static/main.js"></script>
+</body>
+
+</html>
