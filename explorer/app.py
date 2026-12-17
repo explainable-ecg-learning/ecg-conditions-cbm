@@ -285,27 +285,32 @@ CACHE_DIR: Path = _detect_cache_dir()
 RUNS_DIR: Path = _detect_runs_dir()
 
 
+def _has_precalc_manifest(cand: Path) -> bool:
+    return (cand / "manifest.json").exists() or (cand / "manifest.json.gz").exists()
+
+
 def _detect_precalc_dir() -> Optional[Path]:
     mode = os.environ.get("EXPLORER_MODE", "").strip().lower()
     explicit = _resolve_env_path("PRECALC_DIR", "EXPLORER_PRECALC_DIR")
     candidates = [
         p for p in (
             explicit,
-            REPO_ROOT / "precalc",
             EXPLORER_DIR / "vercel" / "static" / "precalc",
+            EXPLORER_DIR / "precalc",
+            REPO_ROOT / "precalc",
             Path("/app/precalc"),
         )
         if p is not None
     ]
     if mode == "precalc" or explicit is not None:
         for cand in candidates:
-            if (cand / "manifest.json").exists():
+            if _has_precalc_manifest(cand):
                 return cand
         if explicit is not None:
-            raise FileNotFoundError(f"PRECALC_DIR does not contain manifest.json: {explicit}")
+            raise FileNotFoundError(f"PRECALC_DIR does not contain manifest.json(.gz): {explicit}")
     if not _HAS_LIVE_RUNTIME or not (CACHE_DIR.exists() and any(CACHE_DIR.glob("*.h5")) and RUNS_DIR.exists() and any(RUNS_DIR.glob("*/best_model.pt"))):
         for cand in candidates:
-            if (cand / "manifest.json").exists():
+            if _has_precalc_manifest(cand):
                 return cand
     return None
 

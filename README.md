@@ -2,7 +2,7 @@
 
 Interpretable 12-lead ECG **multi-label cardiac condition classification** (`superdiagnostic`, `subdiagnostic`, `rhythm`) using Concept Bottleneck Models (CBM), Continuous Concept Embedding Models (CEM), and matched Multi-Task / Black-Box baselines—trained strictly on **PTB-XL** (`strat_fold 1–8 / 9 / 10`) and evaluated zero-shot across **117,857** `0_clean` external ECGs (**Georgia 12-Lead ECG**, **Chapman-Shaoxing**, and **CODE-15%**) from `../ecg-data-repo`.
 
-> **Status**: Complete (`T1`–`T19` done; **`31/31` unit/integration tests passing**; `27`-run PTB-XL Fold-10 + `117,857`-record zero-shot OOD benchmark, zero-leakage concept pruning, `10` 300-DPI figures in [`assets/`](assets/), and extended 3-tab Interactive FastAPI + D3 v7 Explorer on port `8044` with precalculated zero-PyTorch backend, chunked `33.39 MB` static Vercel bundle [`26.6 KB` manifest], and slim Docker deployment verified per [`.agents/spec.md`](.agents/spec.md)).
+> **Status**: Complete (`T1`–`T19` done; **`32/32` unit/integration tests passing**; `27`-run PTB-XL Fold-10 + `117,857`-record zero-shot OOD benchmark, zero-leakage concept pruning, `10` 300-DPI figures in [`assets/`](assets/), and extended 3-tab Interactive FastAPI + D3 v7 Explorer on port `8044` with precalculated zero-PyTorch backend, compressed `7.92 MB` [`explorer/precalc/`](explorer/precalc) snapshot, zero-dep Vercel unpacker (`33.39 MB < 50 MB`, [`26.6 KB` manifest]), and slim Docker deployment verified per [`.agents/spec.md`](.agents/spec.md)).
 
 ---
 
@@ -22,7 +22,7 @@ Interpretable 12-lead ECG **multi-label cardiac condition classification** (`sup
 - **PTB-XL & Zero-Shot OOD Protocol**:
   - **PTB-XL (`max_error_severity <= 2`)**: `20,885` records (`train: 16,683`, `val: 2,099`, `test: 2,103`; Fold 10 `0_clean` stratum: `1,296`), parsed with `likelihood >= 0`.
   - **Zero-Shot OOD (`117,857` `0_clean` records)**: Georgia (`8,770`), Chapman-Shaoxing (`29,336`, mapping `AF -> AFLT` [`164890007`] vs `AFIB -> AFIB` [`164889003`]), and CODE-15% (`79,751`, mapping `AF -> AFIB`).
-- **Interactive Explorer**: 3-tab FastAPI + vendored D3 v7 web UI on port `8044` (`Workspace` w/ predefined clinical counterfactuals, greedy auto-steering, Min-Set filter & linear/CEM predictor contributions; `Pruning & Relations` w/ pruning curves & Concept → Condition bipartite/group graphs; `Benchmarks & SOTA` w/ SOTA comparison & 10-figure gallery), **precalculated fast-deploy mode** (`PrecalcBackend` zero-PyTorch FastAPI + `docker-compose.precalc.yml`), and lazy-loaded chunked static Vercel bundle (`33.39 MB < 50 MB`, `26.6 KB` initial manifest, `?api=` backend passthrough).
+- **Interactive Explorer**: 3-tab FastAPI + vendored D3 v7 web UI on port `8044` (`Workspace` w/ predefined clinical counterfactuals, greedy auto-steering, Min-Set filter & linear/CEM predictor contributions; `Pruning & Relations` w/ pruning curves & Concept → Condition bipartite/group graphs; `Benchmarks & SOTA` w/ SOTA comparison & 10-figure gallery), **precalculated fast-deploy mode** (`PrecalcBackend` zero-PyTorch FastAPI reading `.json` or `.json.gz` + `docker-compose.precalc.yml`), and lazy-loaded chunked static Vercel bundle (`33.39 MB < 50 MB`, `26.6 KB` initial manifest, unpacked in `<2s` from committed `7.92 MB` `explorer/precalc/` via zero-dep `explorer/build_vercel_from_precalc.py` + [`explorer/vercel.json`](explorer/vercel.json) [Root Directory = `explorer`], `?api=` backend passthrough).
 
 ---
 
@@ -138,18 +138,20 @@ source .venv/bin/activate
 
 # Or fast standalone precalculated Docker (zero PyTorch/HDF5, no volume mounts needed)
 docker compose -f explorer/docker-compose.precalc.yml up --build
-# Or launch local FastAPI directly against precalculated chunks (zero PyTorch runtime path)
-EXPLORER_MODE=precalc PRECALC_DIR=explorer/vercel/static/precalc ./explorer/run.sh 8044 127.0.0.1
+# Or launch local FastAPI directly against precalculated chunks (zero PyTorch runtime path; reads .json or .json.gz)
+EXPLORER_MODE=precalc PRECALC_DIR=explorer/precalc ./explorer/run.sh 8044 127.0.0.1
 
 # Or via full live Docker Compose (CPU / NVIDIA GPU, port 8044)
 cd explorer && cp .env.example .env
 docker compose up --build
 # GPU: docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
 
-# Or build chunked precalculated Vercel bundle (68.1s batched GPU, 26.6 KB manifest, 33.39 MB < 50 MB; --reuse-precalc refreshes shell in <1s)
-.venv/bin/python explorer/build_vercel.py --cache-dir data/cache/full --runs-dir runs/full --out-dir explorer/vercel --write-relations
+# Or build chunked precalculated Vercel bundle + compressed explorer/precalc/ snapshot (33.39 MB unpacked / 7.92 MB .json.gz)
+.venv/bin/python explorer/build_vercel.py --cache-dir data/cache/full --runs-dir runs/full --out-dir explorer/vercel --precalc-dir explorer/precalc --write-relations
+# Zero-dependency stdlib unpacker (auto-run by explorer/vercel.json with Root Directory = explorer in <2s, no pip install)
+(cd explorer && python3 build_vercel_from_precalc.py --precalc-dir precalc --out-dir vercel)
 
-# 3. Build caches, run full 27-run dual-GPU suite, prune minimum concept sets, or run full test suite (31/31 tests)
+# 3. Build caches, run full 27-run dual-GPU suite, prune minimum concept sets, or run full test suite (32/32 tests)
 .venv/bin/python -m src.data.build_cache --preset full --workers 24
 bash experiments/run_all.sh --preset full --skip-cache --gpu0 0 --gpu1 1 --workers 16
 .venv/bin/python -m src.prune_concepts --runs-dir runs/full --cache-dir data/cache/full --out-dir experiments/results --eval-ood
@@ -182,11 +184,14 @@ experiments/
   results/concept_relations.json # Pre-extracted linear CBM TaskHead weights for instant /benchmarks loading
 explorer/
   app.py                         # Dual-mode FastAPI backend (live PyTorch or zero-PyTorch PrecalcBackend)
-  precalc_backend.py             # Pure-NumPy backend serving chunked static/precalc/ without PyTorch/HDF5
+  precalc_backend.py             # Pure-NumPy backend serving chunked .json/.json.gz without PyTorch/HDF5
   index.html                     # Editorial D3 v7 UI (Workspace w/ counterfactual steering + Pruning & Relations + Benchmarks & SOTA)
   static/                        # Vendored d3.v7.min.js, styles.css, main.js (lazy-loaded chunks + CBM/CEM JS)
+  precalc/                       # Committed 7.92 MB .json.gz snapshot (48 ECGs, 27 models) for Vercel & slim Docker
   run.sh                         # Local Uvicorn launcher (127.0.0.1:8044)
-  build_vercel.py                # Batched GPU chunked exporter (static/precalc/, precalc CFs, --reuse-precalc)
+  build_vercel.py                # Batched GPU chunked exporter (static/precalc/, precalc CFs, --precalc-dir, --reuse-precalc)
+  build_vercel_from_precalc.py   # Zero-dep stdlib packer/unpacker (explorer/precalc/*.json.gz -> explorer/vercel/ in <2s)
+  vercel.json                    # Zero-install static Vercel config (Root Directory = explorer)
   Dockerfile* / docker-compose*.yml / .env.example / requirements-{explorer,precalc}.txt
 src/
   __init__.py                    # Package version marker
@@ -199,6 +204,6 @@ src/
   eval_ood.py                    # Zero-shot OOD evaluator (Georgia, Chapman-Shaoxing, CODE-15%)
   prune_concepts.py              # Zero-leakage concept pruning & minimum concept set discovery
   visualize.py                   # 300-DPI publication figure generator (assets/)
-tests/                           # test_{schema,data,models,eval,explorer,pruning}.py (31 tests)
+tests/                           # test_{schema,data,models,eval,explorer,pruning}.py (32 tests)
 requirements.txt                 # Core PyTorch & ECG dependencies
 ```

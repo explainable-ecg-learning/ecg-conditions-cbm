@@ -17,6 +17,7 @@ os.environ["RUNS_DIR"] = "runs/dev"
 
 from explorer import app as explorer_app_mod  # noqa: E402
 from explorer.build_vercel import build_vercel_bundle  # noqa: E402
+from explorer.build_vercel_from_precalc import build_from_precalc, pack_precalc_gz  # noqa: E402
 from explorer.precalc_backend import PrecalcBackend  # noqa: E402
 from src.concepts.schema import CANONICAL_ALL_CONCEPTS  # noqa: E402
 
@@ -531,6 +532,48 @@ class TestExplorerAPI(unittest.TestCase):
             self.assertEqual(cf_stale_pb["target_condition"], "MI")
             self.assertEqual(cf_stale_pb["direction"], "increase")
             self.assertGreaterEqual(cf_stale_pb["prob_after"], cf_stale_pb["prob_before"])
+
+            # Zero-dependency *.json.gz pack -> unpack roundtrip + PrecalcBackend direct .json.gz serving
+            gz_dir = Path(tmpdir) / "precalc_gz"
+            unpacked_out = Path(tmpdir) / "vercel_unpacked"
+            pack_precalc_gz(precalc_dir, gz_dir)
+            self.assertTrue((gz_dir / "manifest.json.gz").is_file())
+            self.assertTrue((gz_dir / "benchmarks.json.gz").is_file())
+
+            pb_gz = PrecalcBackend(gz_dir)
+            self.assertEqual(pb_gz.health()["mode"], "precalc")
+            self.assertEqual(len(pb_gz.get_datasets()["models"]), len(manifest["models"]))
+            self.assertEqual(
+                pb_gz.infer("ptbxl_test", first_rec_meta["idx"], run_name="superdiagnostic_clinical_12lead_cbm_detached")["conditions"][0]["prob"],
+                pb.infer("ptbxl_test", first_rec_meta["idx"], run_name="superdiagnostic_clinical_12lead_cbm_detached")["conditions"][0]["prob"],
+            )
+            self.assertGreater(
+                len(pb_gz.run_counterfactual("ptbxl_test", first_rec_meta["idx"], run_name="superdiagnostic_clinical_12lead_cbm_detached", preset_id="mi", direction="flip")["overrides_raw"]),
+                0,
+            )
+            with self.assertRaises(HTTPException) as ctx_gz_404:
+                pb_gz.get_record("../ptbxl_test", 0)
+            self.assertEqual(ctx_gz_404.exception.status_code, 404)
+
+            build_from_precalc(precalc_dir=gz_dir, out_dir=unpacked_out)
+            self.assertTrue((unpacked_out / "index.html").is_file())
+            self.assertIn("window.ECG_STATIC_MODE = true", (unpacked_out / "index.html").read_text(encoding="utf-8"))
+            self.assertTrue((unpacked_out / "static" / "precalc" / "manifest.json").is_file())
+            self.assertTrue((unpacked_out / "static" / "precalc" / "benchmarks.json").is_file())
+            self.assertTrue((unpacked_out / "assets" / "concept_pruning.png").is_file())
+            unpacked_mb = sum(p.stat().st_size for p in unpacked_out.rglob("*") if p.is_file()) / (1024.0 * 1024.0)
+            self.assertLess(unpacked_mb, 50.0)
+
+    def test_vercel_configs_present_and_valid(self) -> None:
+        exp_cfg_path = Path("explorer/vercel.json")
+        self.assertFalse(Path("vercel.json").exists(), "Repo root vercel.json should not exist when explorer is Vercel root")
+        self.assertTrue(exp_cfg_path.is_file(), "explorer/vercel.json missing")
+
+        exp_cfg = json.loads(exp_cfg_path.read_text(encoding="utf-8"))
+        self.assertIsNone(exp_cfg.get("framework"))
+        self.assertEqual(exp_cfg.get("installCommand"), "true")
+        self.assertIn("build_vercel_from_precalc.py", exp_cfg.get("buildCommand", ""))
+        self.assertEqual(exp_cfg.get("outputDirectory"), "vercel")
 
 
 if __name__ == "__main__":

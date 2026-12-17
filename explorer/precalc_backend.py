@@ -1,6 +1,7 @@
 """Zero-PyTorch, zero-HDF5 pure-NumPy backend over chunked precalculated Explorer artifacts."""
 from __future__ import annotations
 
+import gzip
 import json
 import math
 import threading
@@ -742,15 +743,37 @@ def _record_matches_condition(rec_idx_entry: Dict[str, Any], cond: str, task: st
     return any(str(lbl).upper() == c_upper for lbl in all_lbls)
 
 
+def _read_json_maybe_gz(path: Path) -> Optional[Any]:
+    """Read `path` if present, or fall back to sibling `<name>.gz` compressed JSON."""
+    if path.is_file():
+        return json.loads(path.read_text(encoding="utf-8"))
+    gz_path = path.with_name(f"{path.name}.gz")
+    if gz_path.is_file():
+        return json.loads(gzip.decompress(gz_path.read_bytes()).decode("utf-8"))
+    return None
+
+
+def _resolve_json_or_gz(root_dir: Path, filename: str) -> Optional[Path]:
+    """Resolve `filename` or `<filename>.gz` strictly inside `root_dir` (rejecting path traversal)."""
+    root = root_dir.resolve()
+    for candidate_name in (filename, f"{filename}.gz"):
+        cand = (root / candidate_name).resolve()
+        if cand.parent == root and cand.is_file():
+            return cand
+    return None
+
+
 class PrecalcBackend:
-    """FastAPI backend powered strictly by precalculated chunked JSON artifacts (zero PyTorch/HDF5)."""
+    """FastAPI backend powered strictly by precalculated chunked JSON/.json.gz artifacts (zero PyTorch/HDF5)."""
 
     def __init__(self, precalc_dir: Path, max_record_cache: int = 64) -> None:
         self.precalc_dir = Path(precalc_dir)
-        manifest_path = self.precalc_dir / "manifest.json"
-        if not manifest_path.exists():
-            raise FileNotFoundError(f"Precalculated manifest not found: {manifest_path}")
-        self.manifest: Dict[str, Any] = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest = _read_json_maybe_gz(self.precalc_dir / "manifest.json")
+        if manifest is None:
+            raise FileNotFoundError(
+                f"Precalculated manifest.json(.gz) not found in: {self.precalc_dir}"
+            )
+        self.manifest: Dict[str, Any] = manifest
         self.datasets: List[Dict[str, Any]] = self.manifest.get("datasets") or []
         self.dataset_ids: set[str] = {d["id"] for d in self.datasets}
         self.models_light: List[Dict[str, Any]] = self.manifest.get("models") or []
@@ -805,11 +828,12 @@ class PrecalcBackend:
             cached = self._models_cache.get(rname)
             if cached is not None:
                 return cached
-        m_path = (self.precalc_dir / "models" / f"{rname}.json").resolve()
-        models_root = (self.precalc_dir / "models").resolve()
-        if m_path.parent != models_root or not m_path.exists():
+        m_path = _resolve_json_or_gz(self.precalc_dir / "models", f"{rname}.json")
+        if m_path is None:
             raise HTTPException(status_code=404, detail=f"Model artifact missing for '{rname}'.")
-        data = json.loads(m_path.read_text(encoding="utf-8"))
+        data = _read_json_maybe_gz(m_path) if m_path.name.endswith(".json") else json.loads(
+            gzip.decompress(m_path.read_bytes()).decode("utf-8")
+        )
         with self._lock:
             self._models_cache[rname] = data
         return data
@@ -822,14 +846,17 @@ class PrecalcBackend:
             if cached is not None:
                 self._records_cache.move_to_end(key)
                 return cached
-        rec_path = (self.precalc_dir / "records" / f"{ds_id}__{int(idx)}.json").resolve()
-        rec_root = (self.precalc_dir / "records").resolve()
-        if rec_path.parent != rec_root or not rec_path.exists():
+        rec_path = _resolve_json_or_gz(self.precalc_dir / "records", f"{ds_id}__{int(idx)}.json")
+        if rec_path is None:
             raise HTTPException(
                 status_code=404,
                 detail=f"Record index {idx} out of range for dataset '{ds_id}'.",
             )
-        data = json.loads(rec_path.read_text(encoding="utf-8"))
+        data = (
+            json.loads(gzip.decompress(rec_path.read_bytes()).decode("utf-8"))
+            if rec_path.name.endswith(".gz")
+            else json.loads(rec_path.read_text(encoding="utf-8"))
+        )
         with self._lock:
             self._records_cache[key] = data
             self._records_cache.move_to_end(key)
@@ -841,8 +868,8 @@ class PrecalcBackend:
         with self._lock:
             if self._benchmarks_cache is not None:
                 return self._benchmarks_cache
-        b_path = self.precalc_dir / "benchmarks.json"
-        if not b_path.exists():
+        data = _read_json_maybe_gz(self.precalc_dir / "benchmarks.json")
+        if data is None:
             return {
                 "summary": None,
                 "summary_source": None,
@@ -853,7 +880,6 @@ class PrecalcBackend:
                 "concept_relations": [],
                 "figures": [],
             }
-        data = json.loads(b_path.read_text(encoding="utf-8"))
         with self._lock:
             self._benchmarks_cache = data
         return data

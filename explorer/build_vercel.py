@@ -454,19 +454,24 @@ def build_vercel_bundle(
     n_ood: int = 8,
     reuse_precalc: bool = False,
     write_relations: bool = False,
+    precalc_dir: Optional[Path] = None,
 ) -> Path:
     t0 = time.perf_counter()
-    precalc_dir = out_dir / "static" / "precalc"
-    if reuse_precalc and (precalc_dir / "manifest.json").exists():
+    precalc_out = out_dir / "static" / "precalc"
+    if reuse_precalc and (precalc_out / "manifest.json").exists():
         figures_meta = _refresh_static_shell_and_assets(out_dir)
-        bmk_path = precalc_dir / "benchmarks.json"
+        bmk_path = precalc_out / "benchmarks.json"
         if bmk_path.exists():
             bmk = json.loads(bmk_path.read_text(encoding="utf-8"))
             bmk["figures"] = figures_meta
             _write_json_compact(bmk_path, bmk)
+        if precalc_dir is not None:
+            from explorer.build_vercel_from_precalc import pack_precalc_gz
+
+            pack_precalc_gz(precalc_out, precalc_dir)
         total_bytes = sum(p.stat().st_size for p in out_dir.rglob("*") if p.is_file())
         total_mb = total_bytes / (1024.0 * 1024.0)
-        print(f"Reused {precalc_dir} & refreshed shell/assets in {time.perf_counter() - t0:.2f}s | Total size: {total_mb:.2f} MB")
+        print(f"Reused {precalc_out} & refreshed shell/assets in {time.perf_counter() - t0:.2f}s | Total size: {total_mb:.2f} MB")
         assert total_mb < 50.0, f"Vercel bundle exceeded 50 MB limit: {total_mb:.2f} MB"
         return out_dir
 
@@ -724,7 +729,7 @@ def build_vercel_bundle(
         shutil.rmtree(static_out)
     figures_meta = _refresh_static_shell_and_assets(out_dir)
 
-    precalc_dir.mkdir(parents=True, exist_ok=True)
+    precalc_out.mkdir(parents=True, exist_ok=True)
     models_light = [
         {
             "run_name": m["run_name"],
@@ -775,12 +780,12 @@ def build_vercel_bundle(
         "concept_relations": concept_relations,
         "figures": figures_meta,
     }
-    _write_json_compact(precalc_dir / "manifest.json", manifest)
-    _write_json_compact(precalc_dir / "benchmarks.json", benchmarks)
+    _write_json_compact(precalc_out / "manifest.json", manifest)
+    _write_json_compact(precalc_out / "benchmarks.json", benchmarks)
     for m in models_meta:
-        _write_json_compact(precalc_dir / "models" / f"{m['run_name']}.json", m)
+        _write_json_compact(precalc_out / "models" / f"{m['run_name']}.json", m)
     for r in records_out:
-        _write_json_compact(precalc_dir / "records" / f"{r['dataset']}__{r['idx']}.json", r)
+        _write_json_compact(precalc_out / "records" / f"{r['dataset']}__{r['idx']}.json", r)
 
     full_runs_dir = (REPO_ROOT / "runs" / "full").resolve()
     if write_relations or runs_dir.resolve() == full_runs_dir:
@@ -791,7 +796,12 @@ def build_vercel_bundle(
             encoding="utf-8",
         )
 
-    manifest_kb = (precalc_dir / "manifest.json").stat().st_size / 1024.0
+    if precalc_dir is not None:
+        from explorer.build_vercel_from_precalc import pack_precalc_gz
+
+        pack_precalc_gz(precalc_out, precalc_dir)
+
+    manifest_kb = (precalc_out / "manifest.json").stat().st_size / 1024.0
     total_bytes = sum(p.stat().st_size for p in out_dir.rglob("*") if p.is_file())
     total_mb = total_bytes / (1024.0 * 1024.0)
     print(
@@ -809,6 +819,7 @@ def main() -> None:
     parser.add_argument("--cache-dir", type=Path, default=None)
     parser.add_argument("--runs-dir", type=Path, default=None)
     parser.add_argument("--out-dir", type=Path, default=REPO_ROOT / "explorer" / "vercel")
+    parser.add_argument("--precalc-dir", type=Path, default=None, help="Optional directory to also write compressed *.json.gz chunks.")
     parser.add_argument("--n-ptbxl", type=int, default=24)
     parser.add_argument("--n-ood", type=int, default=8)
     parser.add_argument("--reuse-precalc", action="store_true", help="Refresh HTML/CSS/JS/PNGs without reloading checkpoints.")
@@ -823,6 +834,7 @@ def main() -> None:
         n_ood=args.n_ood,
         reuse_precalc=args.reuse_precalc,
         write_relations=args.write_relations,
+        precalc_dir=args.precalc_dir,
     )
 
 

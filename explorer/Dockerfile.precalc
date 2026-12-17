@@ -24,7 +24,7 @@ COPY explorer/app.py /app/explorer/app.py
 COPY explorer/precalc_backend.py /app/explorer/precalc_backend.py
 COPY explorer/index.html /app/explorer/index.html
 COPY explorer/static/ /app/explorer/static/
-COPY explorer/vercel/static/precalc/ /app/precalc/
+COPY explorer/precalc/ /app/precalc/
 COPY assets/ /app/assets/
 
 RUN useradd --create-home --shell /bin/bash appuser \
