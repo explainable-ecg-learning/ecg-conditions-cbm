@@ -38,6 +38,19 @@ class TestExplorerAPI(unittest.TestCase):
     def test_root_static_and_health(self) -> None:
         r_root = self.client.get("/")
         self.assertEqual(r_root.status_code, 200)
+        html = r_root.text
+        for token in (
+            "arch-guide-wrap",
+            "arch-guide-toggle",
+            "arch-guide-panel",
+            "arch-view-training",
+            "Training Procedures",
+            "2-Stage Sequential Training",
+            "RandInt",
+            "Concept Bottleneck Model",
+            "Concept Embedding Model",
+        ):
+            self.assertIn(token, html)
 
         for asset in ("/static/styles.css", "/static/main.js", "/static/d3.v7.min.js", "/assets/concept_pruning.png"):
             r_static = self.client.get(asset)
@@ -557,7 +570,12 @@ class TestExplorerAPI(unittest.TestCase):
 
             build_from_precalc(precalc_dir=gz_dir, out_dir=unpacked_out)
             self.assertTrue((unpacked_out / "index.html").is_file())
-            self.assertIn("window.ECG_STATIC_MODE = true", (unpacked_out / "index.html").read_text(encoding="utf-8"))
+            html_unpacked = (unpacked_out / "index.html").read_text(encoding="utf-8")
+            self.assertIn("window.ECG_STATIC_MODE = true", html_unpacked)
+            self.assertIn("Concept Bottleneck Model", html_unpacked)
+            self.assertIn("Concept Embedding Model", html_unpacked)
+            self.assertIn("arch-view-training", html_unpacked)
+            self.assertIn("2-Stage Sequential Training", html_unpacked)
             self.assertTrue((unpacked_out / "static" / "precalc" / "manifest.json").is_file())
             self.assertTrue((unpacked_out / "static" / "precalc" / "benchmarks.json").is_file())
             self.assertTrue((unpacked_out / "assets" / "concept_pruning.png").is_file())

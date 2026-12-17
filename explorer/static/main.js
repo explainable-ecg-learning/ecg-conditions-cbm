@@ -1431,11 +1431,142 @@ function renderBestModelsBar() {
   });
 }
 
+const ARCH_DESCRIPTIONS = {
+  cbm_detached: {
+    badge: "CBM · 2-Stage Detached",
+    tone: "cbm",
+    family: "cbm",
+    steps: [
+      "ECG (12×1000 mV)",
+      "SEResNet1D z ∈ ℝ⁵¹²",
+      "Concept Head ĉ ∈ ℝᴷ (detached)",
+      "Linear Wĉ + b → σ(logits)",
+    ],
+  },
+  cbm_joint: {
+    badge: "CBM · End-to-End Joint",
+    tone: "cbm",
+    family: "cbm",
+    steps: [
+      "ECG (12×1000 mV)",
+      "SEResNet1D z ∈ ℝ⁵¹²",
+      "Concept Head ĉ ∈ ℝᴷ (joint grad)",
+      "Linear Wĉ + b → σ(logits)",
+    ],
+  },
+  cem: {
+    badge: "CEM · Continuous Concept Embeddings",
+    tone: "cem",
+    family: "cem",
+    steps: [
+      "ECG (12×1000 mV)",
+      "SEResNet1D z ∈ ℝ⁵¹²",
+      "ĉ_k + Polarity (c_k⁺, c_k⁻ ∈ ℝ¹⁶)",
+      "Mix e_k ∈ ℝ¹⁶ (+ ĉ_k w_cont)",
+      "Linear W[e₁;…;e_K] + b → σ(logits)",
+    ],
+  },
+  multitask: {
+    badge: "Multi-Task (Aux Concept Head)",
+    tone: "neutral",
+    family: "baselines",
+    steps: [
+      "ECG (12×1000 mV)",
+      "SEResNet1D z ∈ ℝ⁵¹²",
+      "MLP(z) → σ(logits) [Aux Concept Head]",
+    ],
+  },
+  blackbox: {
+    badge: "Black-Box Baseline",
+    tone: "neutral",
+    family: "baselines",
+    steps: [
+      "ECG (12×1000 mV)",
+      "SEResNet1D z ∈ ℝ⁵¹²",
+      "MLP(z) → σ(logits)",
+    ],
+  },
+};
+
+function setArchGuideView(view = "architecture") {
+  const showTrain = view === "training";
+  const archEl = document.getElementById("arch-view-architecture");
+  const trainEl = document.getElementById("arch-view-training");
+  if (archEl) archEl.style.display = showTrain ? "none" : "flex";
+  if (trainEl) trainEl.style.display = showTrain ? "flex" : "none";
+  document.querySelectorAll("#arch-panel-tabs .tab-btn[data-arch-view]").forEach(btn => {
+    const active = btn.dataset.archView === view;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+}
+
+function setArchGuideOpen(isOpen, highlightFamily = null, highlightModel = null) {
+  const panel = document.getElementById("arch-guide-panel");
+  const toggle = document.getElementById("arch-guide-toggle");
+  if (!panel || !toggle) return;
+  panel.style.display = isOpen ? "flex" : "none";
+  toggle.setAttribute("aria-expanded", String(isOpen));
+  toggle.textContent = isOpen ? "Architecture & Training Guide ▴" : "Architecture & Training Guide ▾";
+  if (highlightFamily) {
+    document.querySelectorAll("[data-arch-card]").forEach(card => {
+      card.classList.toggle("active", card.dataset.archCard === highlightFamily);
+    });
+  }
+  if (highlightModel) {
+    document.querySelectorAll("[data-train-card]").forEach(card => {
+      card.classList.toggle("active", card.dataset.trainCard === highlightModel);
+    });
+  }
+}
+
+function updateArchitectureGuide(model) {
+  const badgeEl = document.getElementById("arch-active-badge");
+  const textEl = document.getElementById("arch-summary-text");
+  const mType = model?.model_type || "";
+  const info = ARCH_DESCRIPTIONS[mType];
+
+  document.querySelectorAll(".p-pill[data-arch-model]").forEach(pill => {
+    pill.classList.toggle("active", pill.dataset.archModel === mType);
+  });
+
+  if (!info) {
+    if (badgeEl) {
+      badgeEl.textContent = "Architecture";
+      badgeEl.className = "arch-active-badge";
+    }
+    if (textEl) textEl.textContent = "Select a model to view its bottleneck pipeline.";
+    document.querySelectorAll("[data-arch-card], [data-train-card]").forEach(card => card.classList.remove("active"));
+    return;
+  }
+
+  if (badgeEl) {
+    badgeEl.textContent = info.badge;
+    badgeEl.className = info.tone === "cbm"
+      ? "arch-active-badge arch-active-badge--cbm"
+      : (info.tone === "cem" ? "arch-active-badge arch-active-badge--cem" : "arch-active-badge");
+  }
+  if (textEl) {
+    const stepsHtml = info.steps
+      .map(s => `<span class="arch-flow-step">${escapeHtml(s)}</span>`)
+      .join(`<span class="arch-flow-sep">→</span>`);
+    const metaTag = model ? `<span class="arch-flow-sep">·</span><span>${escapeHtml(`${model.concept_set} · ${model.task} (${model.num_classes})`)}</span>` : "";
+    textEl.innerHTML = stepsHtml + metaTag;
+  }
+  document.querySelectorAll("[data-arch-card]").forEach(card => {
+    card.classList.toggle("active", card.dataset.archCard === info.family);
+  });
+  document.querySelectorAll("[data-train-card]").forEach(card => {
+    card.classList.toggle("active", card.dataset.trainCard === mType);
+  });
+}
+
 function updateModelMetaPills(model) {
   const csPill = document.getElementById("concept-set-pill");
   const infoPill = document.getElementById("model-info-pill");
   if (csPill) csPill.textContent = model ? `concept_set: ${model.concept_set}` : "—";
   if (infoPill) infoPill.textContent = model ? `${model.model_type} · ${model.task} (${model.num_classes})` : "—";
+  updateArchitectureGuide(model);
 }
 
 // ── Record Browser & Pagination ────────────────────────────────────────────
@@ -3167,6 +3298,27 @@ function setupEventListeners() {
         direction: state.activeCounterfactual.preset_id ? "flip" : state.activeCounterfactual.direction,
       });
     }
+  });
+
+  document.getElementById("arch-guide-toggle")?.addEventListener("click", () => {
+    const panel = document.getElementById("arch-guide-panel");
+    const nextOpen = panel ? panel.style.display === "none" : true;
+    setArchGuideOpen(nextOpen);
+  });
+
+  document.querySelectorAll(".p-pill[data-arch-model]").forEach(pill => {
+    pill.addEventListener("click", () => {
+      const mType = pill.dataset.archModel || "";
+      const info = ARCH_DESCRIPTIONS[mType];
+      setArchGuideOpen(true, info ? info.family : null, mType);
+      document.getElementById("arch-guide-wrap")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  });
+
+  document.querySelectorAll("#arch-panel-tabs .tab-btn[data-arch-view]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      setArchGuideView(btn.dataset.archView || "architecture");
+    });
   });
 
   document.querySelectorAll("#concept-minset-filter .tab-btn").forEach(btn => {
