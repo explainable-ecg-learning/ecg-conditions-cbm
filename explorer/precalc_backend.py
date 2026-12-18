@@ -279,11 +279,38 @@ def _cem_embedding_k_np(
     if _is_prob_kind(kind):
         gate = float(val_norm)
         return gate * c_pos_k + (1.0 - gate) * c_neg_k
+    if kind == "angle_deg":
+        theta = float(val_norm)
+        gate = 0.5 * (1.0 + math.cos(theta))
+        out = gate * c_pos_k + (1.0 - gate) * c_neg_k
+        if w_cont_k is not None:
+            out = out + math.sin(theta) * w_cont_k
+        return out
     gate = _sigmoid(float(val_norm))
     out = gate * c_pos_k + (1.0 - gate) * c_neg_k
     if w_cont_k is not None:
         out = out + float(val_norm) * w_cont_k
     return out
+
+
+def _expand_linear_features_np(
+    c_used: np.ndarray,
+    specs: List[Dict[str, Any]],
+    expected_dim: Optional[int] = None,
+) -> np.ndarray:
+    K = len(specs)
+    n_angles = sum(1 for s in specs if s.get("kind") == "angle_deg")
+    if n_angles == 0 or (expected_dim is not None and expected_dim == K):
+        return np.asarray(c_used, dtype=np.float64)
+    parts: List[float] = []
+    for k, spec in enumerate(specs):
+        val = float(c_used[k])
+        if spec.get("kind") == "angle_deg":
+            parts.append(math.sin(val))
+            parts.append(math.cos(val))
+        else:
+            parts.append(val)
+    return np.asarray(parts, dtype=np.float64)
 
 
 def build_head_input_np(
@@ -294,7 +321,10 @@ def build_head_input_np(
     head = model_meta.get("head") or {}
     kind = head.get("kind")
     if kind == "linear":
-        return np.asarray(c_used, dtype=np.float64)
+        specs = model_meta.get("schema_specs") or []
+        task_w = head.get("task_w")
+        exp_dim = len(task_w[0]) if (task_w and isinstance(task_w[0], list)) else None
+        return _expand_linear_features_np(np.asarray(c_used, dtype=np.float64), specs, expected_dim=exp_dim)
     if kind == "cem_linear":
         c_pos = pred_entry.get("c_pos")
         c_neg = pred_entry.get("c_neg")
@@ -382,7 +412,22 @@ def compute_concept_weights_np(
         return None
     W = np.asarray(head["task_w"], dtype=np.float64)
     if head.get("kind") == "linear":
-        return W.T  # (K, C)
+        n_angles = sum(1 for s in specs if s.get("kind") == "angle_deg")
+        if W.shape[1] == K:
+            return W.T  # (K, C)
+        if W.shape[1] == K + n_angles:
+            out_lin = np.zeros((K, C), dtype=np.float64)
+            col_idx = 0
+            for k, spec in enumerate(specs):
+                if spec.get("kind") == "angle_deg":
+                    ck = float(c_act[k]) if k < len(c_act) else 0.0
+                    out_lin[k] = W[:, col_idx] * math.cos(ck) - W[:, col_idx + 1] * math.sin(ck)
+                    col_idx += 2
+                else:
+                    out_lin[k] = W[:, col_idx]
+                    col_idx += 1
+            return out_lin
+        return None
 
     if head.get("kind") == "cem_linear" and pred_entry.get("c_pos") is not None and pred_entry.get("c_neg") is not None:
         E = int(head.get("emb_size") or 16)
@@ -394,6 +439,10 @@ def compute_concept_weights_np(
             ck = float(c_act[k])
             if _is_prob_kind(spec["kind"]):
                 de_dc = c_pos[k] - c_neg[k]
+            elif spec["kind"] == "angle_deg":
+                de_dc = (-0.5 * math.sin(ck)) * (c_pos[k] - c_neg[k])
+                if w_cont is not None:
+                    de_dc = de_dc + math.cos(ck) * w_cont[k]
             else:
                 g = _sigmoid(ck)
                 de_dc = (g * (1.0 - g)) * (c_pos[k] - c_neg[k])
@@ -483,6 +532,7 @@ def build_infer_payload_np(
         "model_type": model_meta["model_type"],
         "concept_set": model_meta.get("concept_set", "none"),
         "task": model_meta["task"],
+        "input_sr": int(model_meta.get("input_sr", 100)),
         "num_classes": len(class_names),
         "class_names": class_names,
         "conditions": conditions_list,
@@ -616,6 +666,14 @@ def solve_counterfactual_np(
         w_cont = np.asarray(head["w_cont"], dtype=np.float64) if (is_cem and head.get("w_cont") is not None) else None
 
         max_steps = max(1, min(24, int(max_concepts)))
+        n_angles = sum(1 for s in specs if s.get("kind") == "angle_deg")
+        has_lin_angles = (not is_cem) and n_angles > 0 and len(w_row) == (K + n_angles)
+        lin_col_of_k: List[int] = []
+        c_pos_idx = 0
+        for spec in specs:
+            lin_col_of_k.append(c_pos_idx)
+            c_pos_idx += 2 if (has_lin_angles and spec.get("kind") == "angle_deg") else 1
+
         for _step in range(max_steps):
             if (sign > 0 and cur_p >= goal) or (sign < 0 and cur_p <= goal):
                 break
@@ -631,7 +689,7 @@ def solve_counterfactual_np(
                 if _is_prob_kind(spec["kind"]):
                     cands = [(0.0, 0.0), (1.0, 1.0)]
                 elif spec["kind"] == "angle_deg":
-                    cands = [(-135.0, -135.0 * math.pi / 180.0), (135.0, 135.0 * math.pi / 180.0)]
+                    cands = [(-135.0, -135.0 * math.pi / 180.0), (0.0, 0.0), (135.0, 135.0 * math.pi / 180.0)]
                 else:
                     mu_k = float(norm["mean"][k])
                     sd_k = max(float(norm["std"][k]), 1e-6)
@@ -652,8 +710,18 @@ def solve_counterfactual_np(
                         gain = sign * float(w_slice @ (e_cand - e_cur))
                         if gain > best_gain:
                             best_gain, best_name, best_raw = gain, spec["name"], cand_r
+                elif has_lin_angles and spec.get("kind") == "angle_deg":
+                    col_k = lin_col_of_k[k]
+                    w_sin = float(w_row[col_k])
+                    w_cos = float(w_row[col_k + 1])
+                    cur_s, cur_co = math.sin(cur_ck), math.cos(cur_ck)
+                    for cand_r, cand_n in cands:
+                        gain = sign * (w_sin * (math.sin(cand_n) - cur_s) + w_cos * (math.cos(cand_n) - cur_co))
+                        if gain > best_gain:
+                            best_gain, best_name, best_raw = gain, spec["name"], cand_r
                 else:
-                    wk = float(w_row[k]) if k < len(w_row) else 0.0
+                    col_k = lin_col_of_k[k]
+                    wk = float(w_row[col_k]) if col_k < len(w_row) else 0.0
                     for cand_r, cand_n in cands:
                         gain = sign * wk * (cand_n - cur_ck)
                         if gain > best_gain:
@@ -806,9 +874,14 @@ class PrecalcBackend:
     ) -> Dict[str, Any]:
         if run_name:
             target = next((m for m in self.models_light if m["run_name"] == run_name), None)
+            if target is None and "cbm_detached" in run_name:
+                alias_name = run_name.replace("cbm_detached", "cbm_sequential")
+                target = next((m for m in self.models_light if m["run_name"] == alias_name), None)
             if target is None:
                 raise HTTPException(status_code=404, detail=f"Precalculated model '{run_name}' not found.")
         else:
+            if model_type == "cbm_detached":
+                model_type = "cbm_sequential"
             cands = self.models_light
             if task:
                 cands = [m for m in cands if m["task"] == task]
@@ -878,6 +951,8 @@ class PrecalcBackend:
                 "pruning_source": None,
                 "sota_baselines": [],
                 "concept_relations": [],
+                "concept_task_relationships": None,
+                "relationships_source": None,
                 "figures": [],
             }
         with self._lock:

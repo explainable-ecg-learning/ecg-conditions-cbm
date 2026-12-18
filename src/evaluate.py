@@ -1,7 +1,7 @@
 """PTB-XL Fold-10 evaluation suite: multi-label metrics, uncertainty, interventions, counterfactuals, and leakage probes.
 
 Usage:
-    .venv/bin/python -m src.evaluate --run-dir runs/dev/superdiagnostic_clinical_12lead_cbm_detached --cache-dir data/cache/dev
+    .venv/bin/python -m src.evaluate --run-dir runs/dev/superdiagnostic_clinical_12lead_cbm_sequential --cache-dir data/cache/dev
 """
 from __future__ import annotations
 
@@ -24,9 +24,14 @@ from sklearn.metrics import (
 from sklearn.model_selection import KFold
 from sklearn.preprocessing import StandardScaler
 
-from src.concepts.schema import ConceptNormalizer, ConceptSchema, get_concept_schema
+from src.concepts.schema import (
+    ConceptNormalizer,
+    ConceptSchema,
+    expand_linear_features_np,
+    get_concept_schema,
+)
 from src.data.datasets import ECGConditionDataset, create_dataloader
-from src.models.cbm import ECGConditionModel, build_model
+from src.models.cbm import ECGConditionModel, build_model, normalize_model_type
 from src.utils import compute_multilabel_metrics as _utils_compute_multilabel_metrics
 
 
@@ -45,13 +50,14 @@ def load_checkpoint_model(
     """Load a trained checkpoint using the unified ECG-Conditions-CBM checkpoint contract."""
     ckpt = torch.load(run_dir / "best_model.pt", map_location=device, weights_only=False)
     cfg = ckpt["config"]
-    model_type = str(ckpt.get("model_type") or cfg["model"]["type"])
+    model_type = normalize_model_type(str(ckpt.get("model_type") or cfg["model"]["type"]))
     task = str(ckpt.get("task") or cfg["training"]["task"])
     concept_set = str(ckpt.get("concept_set") or cfg["concepts"]["concept_set"])
+    input_sr = int(ckpt.get("input_sr") or cfg.get("data", {}).get("sampling_rate", 100))
     class_names = list(ckpt["class_names"])
 
     schema = None if model_type == "blackbox" else get_concept_schema(concept_set, task)
-    model = build_model(cfg, schema, num_classes=len(class_names)).to(device)
+    model = build_model(cfg, schema, num_classes=len(class_names), input_sr=input_sr).to(device)
     state_key = "model_state_dict" if "model_state_dict" in ckpt else "model_state"
     model.load_state_dict(ckpt[state_key])
     model.eval()
@@ -634,6 +640,7 @@ def compute_leakage_probes(
     model_type: str,
     preds: Dict[str, np.ndarray],
     seed: int = 42,
+    schema: Optional[ConceptSchema] = None,
 ) -> Dict[str, object]:
     """Compute Concept OIS and (for CEM) Linear + MLP Embedding Residual Probes via 5-fold CV."""
     out: Dict[str, object] = {}
@@ -650,6 +657,7 @@ def compute_leakage_probes(
     # 1. Concept OIS: 5-fold Ridge predicting c_gt[:, j] from c_hat[:, -j] vs c_gt[:, -j]
     kf = KFold(n_splits=min(5, N), shuffle=True, random_state=seed)
     r2_hat_list, r2_gt_list = [], []
+    specs = list(schema.specs) if schema is not None and len(schema.specs) == K else None
     for j in range(K):
         obs = c_msk[:, j] > 0.5
         if int(obs.sum()) < 20 or float(np.std(c_gt[obs, j])) < 1e-5:
@@ -658,6 +666,10 @@ def compute_leakage_probes(
         y_j = c_gt[obs, j]
         X_hat = c_hat[obs][:, other]
         X_gt = c_gt[obs][:, other]
+        if specs is not None:
+            other_specs = [specs[i] for i in other]
+            X_hat = expand_linear_features_np(X_hat, other_specs)
+            X_gt = expand_linear_features_np(X_gt, other_specs)
         p_hat = np.zeros_like(y_j)
         p_gt = np.zeros_like(y_j)
         for tr, te in kf.split(X_hat):
@@ -683,8 +695,8 @@ def compute_leakage_probes(
         t_mask = preds.get("target_mask", np.ones_like(y_true))
         C_cls = y_true.shape[1]
 
-        X_base = c_gt
-        X_full = np.concatenate([c_gt, emb], axis=1)
+        X_base = expand_linear_features_np(c_gt, specs) if specs is not None else c_gt
+        X_full = np.concatenate([X_base, emb], axis=1)
 
         lin_base = np.zeros_like(y_true, dtype=np.float64)
         lin_full = np.zeros_like(y_true, dtype=np.float64)
@@ -800,6 +812,7 @@ def evaluate_run(
         "model_type": model.model_type,
         "concept_set": cset_name,
         "task": model.task,
+        "input_sr": int(model.input_sr),
         "num_classes": len(class_names),
         "class_names": class_names,
         "val_thresholds": [round(float(t), 4) for t in val_thresholds],
@@ -813,7 +826,7 @@ def evaluate_run(
             model.schema, eval_norm, preds["c_act"], preds["c_gt_norm"], preds["c_gt_raw"], preds["c_mask"]
         )
 
-    if model.model_type in {"cbm_detached", "cbm_joint", "cem"} and model.schema is not None:
+    if model.model_type in {"cbm_independent", "cbm_sequential", "cbm_joint", "cem"} and model.schema is not None:
         curves, excess_leakage, cf_matrix = run_interventions_and_counterfactuals(
             model, preds, class_names, val_thresholds, dev, batch_size=batch_size
         )
@@ -821,7 +834,7 @@ def evaluate_run(
         result["excess_leakage"] = excess_leakage
         result["counterfactual_attributions"] = cf_matrix
 
-    result.update(compute_leakage_probes(model.model_type, preds))
+    result.update(compute_leakage_probes(model.model_type, preds, schema=model.schema))
 
     target_out = out_path or (run_dir / f"eval_ptbxl_{split}.json")
     target_out.write_text(json.dumps(result, indent=2) + "\n")

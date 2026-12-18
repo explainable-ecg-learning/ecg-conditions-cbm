@@ -21,11 +21,14 @@
         <a class="brand-link" href="#top">
           <span class="brand-thin">ECG-Conditions</span> <span class="brand-bold">CBM &amp; CEM</span>
         </a>
-        <span class="brand-sub">100 Hz Calibrated mV · PTB-XL &amp; Zero-Shot OOD</span>
+        <span class="brand-sub">100 / 500 Hz Calibrated mV · PTB-XL &amp; Zero-Shot OOD</span>
       </div>
 
       <nav class="primary-nav" role="tablist" aria-label="Explorer Views">
-        <button class="nav-tab active" role="tab" aria-selected="true" data-tab="workspace" id="tab-btn-workspace">
+        <button class="nav-tab active" role="tab" aria-selected="true" data-tab="overview" id="tab-btn-overview">
+          Overview
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="workspace" id="tab-btn-workspace">
           Workspace
         </button>
         <button class="nav-tab" role="tab" aria-selected="false" data-tab="pruning" id="tab-btn-pruning">
@@ -33,6 +36,9 @@
         </button>
         <button class="nav-tab" role="tab" aria-selected="false" data-tab="benchmarks" id="tab-btn-benchmarks">
           Benchmarks &amp; SOTA
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="architecture" id="tab-btn-architecture">
+          Architecture &amp; Training
         </button>
       </nav>
 
@@ -45,9 +51,161 @@
 
   <main id="top" class="page-wrap">
     <!-- ════════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 0: OVERVIEW (Landing Guide · Key Workflows & Core Findings)      -->
+    <!-- ════════════════════════════════════════════════════════════════════ -->
+    <section id="tab-overview" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-overview">
+      <section class="overview-hero">
+        <div class="overview-hero-copy">
+          <span class="masthead-kicker">Interpretable 12-Lead ECG · PTB-XL (Folds 1–10) &amp; Zero-Shot OOD (117,857 ECGs)</span>
+          <h1 class="overview-h1">
+            <span class="name-light">How Faithfully Can Clinical Concepts</span>
+            <span class="name-bold">Predict &amp; Steer Cardiac Conditions?</span>
+          </h1>
+          <p class="overview-lead">
+            Across <strong>6 model families</strong>, <strong>4 concept tiers</strong> (<code>12 → 87/75</code> calibrated biomarkers &amp; de-leaked SCP codes),
+            paired <strong>100 Hz vs. native 500 Hz</strong> <code>SEResNet1D</code> encoders, and <strong>3 external zero-shot cohorts</strong> (Georgia, Chapman-Shaoxing, CODE-15%),
+            this explorer reveals when interpretable bottlenecks match black-box discrimination, which physiological groups carry unique diagnostic signal, and how causal interventions steer condition probabilities.
+          </p>
+          <div class="overview-cta-row">
+            <button type="button" class="primary-btn" data-overview-action="workspace">
+              Open Interactive Workspace →
+            </button>
+            <button type="button" class="secondary-btn" data-overview-action="benchmarks-500hz">
+              100 Hz vs. 500 Hz &amp; SOTA Benchmarks
+            </button>
+            <button type="button" class="secondary-btn" data-overview-action="arch-cbm">
+              Architecture &amp; CBM Procedures
+            </button>
+          </div>
+        </div>
+
+        <div class="overview-kpis" aria-label="Headline experimental results">
+          <div class="overview-kpi">
+            <div class="overview-kpi-val" id="ov-kpi-models">45 runs (10 @ 500 Hz)</div>
+            <div class="overview-kpi-lbl">100 Hz + paired 500 Hz runs across Super (5), Sub (23), Rhythm (12)</div>
+          </div>
+          <div class="overview-kpi">
+            <div class="overview-kpi-val" id="ov-kpi-cem">0.9460 AUROC</div>
+            <div class="overview-kpi-lbl">Top 100 Hz CEM Fold-10 (0.9336 @ 500 Hz super; 0.9508 @ 500 Hz rhy OOD)</div>
+          </div>
+          <div class="overview-kpi">
+            <div class="overview-kpi-val" id="ov-kpi-500hz">9/10 ↑ Concept r</div>
+            <div class="overview-kpi-lbl">Native 500 Hz (T=5000) boosts concept r (up to +0.062) &amp; super AUROC</div>
+          </div>
+          <div class="overview-kpi">
+            <div class="overview-kpi-val" id="ov-kpi-pruning">11 groups · −77.2% k*</div>
+            <div class="overview-kpi-lbl">Empirical LOGO group ablation + zero-leakage Min-Set pruning (60→4/23)</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">01</span> What Can You Explore Here?
+          </h2>
+        </div>
+        <div class="overview-grid-4">
+          <button type="button" class="overview-action-card" data-overview-action="workspace">
+            <span class="overview-step">Workflow 01 · Interactive ECG</span>
+            <h3 class="overview-card-title">Inspect 12-Lead mV &amp; Concept Bottlenecks</h3>
+            <p class="overview-card-body">View calibrated 12-lead ECGs (Single Lead, Territorial Zoom, 4×3 Clinical) alongside predicted vs. GT biomarkers and ±1σ uncertainty.</p>
+            <span class="overview-card-link">Launch Workspace →</span>
+          </button>
+
+          <button type="button" class="overview-action-card" data-overview-action="try-cf">
+            <span class="overview-step">Workflow 02 · Causal Steering</span>
+            <h3 class="overview-card-title">Test Predefined &amp; Greedy Counterfactuals</h3>
+            <p class="overview-card-body">Trigger clinical counterfactuals (MI, STTC, CD, HYP, AFIB, CLBBB, LVH) or drag sliders with wave-coupling &amp; Min-Set constraints.</p>
+            <span class="overview-card-link">Run Live Counterfactual →</span>
+          </button>
+
+          <button type="button" class="overview-action-card" data-overview-action="pruning-rels">
+            <span class="overview-step">Workflow 03 · Concept Structure</span>
+            <h3 class="overview-card-title">Min-Set Pruning &amp; 11-Group LOGO Importance</h3>
+            <p class="overview-card-body">Examine minimum sufficient concept subsets, bipartite TaskHead graphs, Mardia circular R, and 11-group LOGO ablation.</p>
+            <span class="overview-card-link">Explore Pruning &amp; LOGO →</span>
+          </button>
+
+          <button type="button" class="overview-action-card" data-overview-action="benchmarks-500hz">
+            <span class="overview-step">Workflow 04 · Systematic Audit</span>
+            <h3 class="overview-card-title">100 vs. 500 Hz, OOD (117.9k) &amp; SOTA</h3>
+            <p class="overview-card-body">Compare all 6 model families across Fold-10, 0_clean, Georgia/Chapman/CODE-15%, SSL baselines, Excess Leakage Δ, and 12 figures.</p>
+            <span class="overview-card-link">View Benchmarks →</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">02</span> Core Findings Across Models, Resolutions &amp; Physiological Groups
+          </h2>
+        </div>
+        <div class="overview-grid-2">
+          <article class="overview-finding-card overview-finding-card--cem">
+            <div class="overview-finding-top">
+              <span class="overview-finding-tag overview-finding-tag--cem">Finding 01 · Accuracy vs. Faithfulness</span>
+              <span class="overview-finding-stat" id="ov-find-1-stat">0.9460 · Δ=−0.0055</span>
+            </div>
+            <h3 class="overview-card-title">Continuous CEM Bridges Scalar CBM &amp; Black-Box Discrimination</h3>
+            <p class="overview-card-body" id="ov-find-1-body">
+              Scalar bottlenecks (<code>cbm_independent</code> / <code>cbm_sequential</code>) eliminate task-gradient leakage (cosine <code>0.8944 / 0.9175</code> vs. GT probe), while Continuous CEM (with <code>(sin θ, cos θ)</code> circular axis mixing + non-saturating <code>c·w_cont</code> skip) reaches <code>0.9328</code> (hybrid) / <code>0.9336</code> (500 Hz super) / <code>0.9460</code> (rhythm) at <code>Excess Δ ≈ 0</code>.
+            </p>
+            <div class="overview-card-foot">
+              <button type="button" class="secondary-btn small-btn" data-overview-action="arch-table">Compare 6 Families →</button>
+            </div>
+          </article>
+
+          <article class="overview-finding-card overview-finding-card--cbm">
+            <div class="overview-finding-top">
+              <span class="overview-finding-tag overview-finding-tag--cbm">Finding 02 · Native 500 Hz Benefit</span>
+              <span class="overview-finding-stat" id="ov-find-2-stat">9/10 ↑r · +0.062 Rhy CEM</span>
+            </div>
+            <h3 class="overview-card-title">Native 500 Hz Preserves Fine Waveforms &amp; Sharpens Concept Predictions</h3>
+            <p class="overview-card-body" id="ov-find-2-body">
+              Extending <code>SEResNet1D</code> with an 8× strided <code>500 Hz</code> front-end over full <code>10 s</code> (<code>T=5000</code>) ECGs improves continuous concept fidelity <code>r</code> on <code>9/10</code> paired concept runs (up to <code>0.711 → 0.773</code> Rhythm CEM, <code>0.857 → 0.868</code> Sub Sequential) and lifts <code>superdiagnostic</code> Fold-10 AUROC across CEM (<code>0.9283 → 0.9336</code>), Joint (<code>0.9263 → 0.9332</code>), and Black-Box (<code>0.9319 → 0.9379</code>).
+            </p>
+            <div class="overview-card-foot">
+              <button type="button" class="secondary-btn small-btn" data-overview-action="benchmarks-500hz">View 100 vs. 500 Hz Table →</button>
+            </div>
+          </article>
+
+          <article class="overview-finding-card">
+            <div class="overview-finding-top">
+              <span class="overview-finding-tag overview-finding-tag--ok">Finding 03 · 11-Group Structure</span>
+              <span class="overview-finding-stat" id="ov-find-3-stat">GT 0.8843 · Q-Waves +0.0278 MI</span>
+            </div>
+            <h3 class="overview-card-title">Territorial ST/T, Q-Waves, Conduction &amp; Rhythm Drive Unique Information</h3>
+            <p class="overview-card-body" id="ov-find-3-body">
+              Precordial Voltages (<code>0.8064</code>), Lead-II/U Amps (<code>0.7972</code>), and Territorial ST/T (<code>0.7863</code>) lead standalone 11-group AUROC, while Infarct Q-Waves carry the largest unique LOGO drop (<code>+0.0074</code> overall / <code>+0.0278</code> MI). Zero-leakage Fold-9 Min-Set pruning compresses <code>60 → 4</code> (rhythm) and <code>60 → 23</code> (super).
+            </p>
+            <div class="overview-card-foot">
+              <button type="button" class="secondary-btn small-btn" data-overview-action="pruning-rels">Inspect LOGO &amp; Min-Sets →</button>
+            </div>
+          </article>
+
+          <article class="overview-finding-card">
+            <div class="overview-finding-top">
+              <span class="overview-finding-tag overview-finding-tag--info">Finding 04 · Zero-Shot OOD Transfer</span>
+              <span class="overview-finding-stat" id="ov-find-4-stat">117,857 OOD · r = 0.80–0.89</span>
+            </div>
+            <h3 class="overview-card-title">Calibrated Physical Concepts Generalize Without OOD Fine-Tuning</h3>
+            <p class="overview-card-body" id="ov-find-4-body">
+              Because calibrated physical mV amplitudes are preserved without per-record z-normalization and <code>SCP_RHYTHM</code> flags are omitted on <code>--task rhythm</code>, concept effect profiles correlate <code>r = 0.8014</code> (Georgia), <code>0.8647</code> (Chapman), and <code>0.8927</code> (CODE-15%), with 500 Hz Rhythm CEM reaching <code>0.9508</code> OOD Macro AUROC.
+            </p>
+            <div class="overview-card-foot">
+              <button type="button" class="secondary-btn small-btn" data-overview-action="ood-bench">Inspect OOD Generalization →</button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════ -->
     <!-- TAB 1: WORKSPACE                                                     -->
     <!-- ════════════════════════════════════════════════════════════════════ -->
-    <section id="tab-workspace" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-workspace">
+    <section id="tab-workspace" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-workspace" style="display:none">
       <div class="masthead-compact">
         <div class="masthead-copy">
           <span class="masthead-kicker">Interpretable 12-Lead ECG · Multi-Label Cardiac Conditions</span>
@@ -56,350 +214,20 @@
             <span class="name-bold">with Causal Concept Interventions</span>
           </h1>
         </div>
-        <div class="paradigm-pills" aria-label="Model families (click to inspect architecture)">
-          <button type="button" class="p-pill p-pill--cbm" data-arch-model="cbm_detached" title="2-stage sequential CBM: click to view architecture">cbm_detached</button>
-          <button type="button" class="p-pill p-pill--cbm" data-arch-model="cbm_joint" title="End-to-end joint CBM: click to view architecture">cbm_joint</button>
-          <button type="button" class="p-pill p-pill--cem" data-arch-model="cem" title="Continuous Concept Embedding Model: click to view architecture">cem</button>
-          <button type="button" class="p-pill" data-arch-model="multitask" title="Shared encoder + auxiliary concept head: click to view architecture">multitask</button>
-          <button type="button" class="p-pill" data-arch-model="blackbox" title="Unconstrained SEResNet1D baseline: click to view architecture">blackbox</button>
+        <div class="viewer-toolbar">
+          <button type="button" class="secondary-btn small-btn" data-overview-action="overview">← Findings Overview</button>
+          <div class="paradigm-pills" aria-label="Model families (click to inspect architecture)">
+            <button type="button" class="p-pill p-pill--cbm" data-arch-family="cbm_independent" title="2-stage independent bottleneck (Stage 2 trained on GT concepts): zero task leakage (click to view architecture)">cbm_independent</button>
+            <button type="button" class="p-pill p-pill--cbm" data-arch-family="cbm_sequential" title="2-stage sequential bottleneck: zero task gradient leakage (click to view architecture)">cbm_sequential</button>
+            <button type="button" class="p-pill p-pill--cbm" data-arch-family="cbm_joint" title="Jointly trained linear concept bottleneck (click to view architecture)">cbm_joint</button>
+            <button type="button" class="p-pill p-pill--cem" data-arch-family="cem" title="Non-saturating continuous, presence/binary &amp; (sin θ, cos θ) angle concept embeddings (click to view architecture)">cem</button>
+            <button type="button" class="p-pill" data-arch-family="multitask" title="Shared encoder with auxiliary concept head (click to view architecture)">multitask</button>
+            <button type="button" class="p-pill" data-arch-family="blackbox" title="Unconstrained SEResNet1D baseline (click to view architecture)">blackbox</button>
+          </div>
         </div>
       </div>
 
-      <!-- ── Architecture Summary Bar & Collapsible CBM / CEM Guide ─────── -->
-      <section class="arch-guide-wrap" id="arch-guide-wrap" aria-label="Model Architecture Guide">
-        <div class="arch-summary-bar">
-          <div class="arch-summary-main">
-            <span class="arch-active-badge" id="arch-active-badge">Architecture</span>
-            <span class="arch-summary-text" id="arch-summary-text">Select a model to view its bottleneck pipeline.</span>
-          </div>
-          <button id="arch-guide-toggle" class="secondary-btn small-btn" type="button" aria-expanded="false" aria-controls="arch-guide-panel">
-            Architecture &amp; Training Guide ▾
-          </button>
-        </div>
-
-        <div id="arch-guide-panel" class="arch-guide-panel" style="display:none">
-          <div class="arch-panel-head">
-            <div class="tab-group" id="arch-panel-tabs" role="tablist" aria-label="Architecture and Training Views">
-              <button type="button" class="tab-btn active" data-arch-view="architecture" role="tab" aria-selected="true">Architecture (CBM vs. CEM)</button>
-              <button type="button" class="tab-btn" data-arch-view="training" role="tab" aria-selected="false">Training Procedures (5 Regimes)</button>
-            </div>
-            <span class="mono-muted">Click a masthead model badge above or switch models below to highlight.</span>
-          </div>
-
-          <div id="arch-view-architecture" class="arch-subview">
-          <div class="arch-encoder-strip">
-            <span class="arch-enc-label">Shared Backbone (<code>SEResNet1D</code>):</span>
-            <span class="arch-enc-desc">
-              Calibrated physical mV ECG <code>12 × 1000</code> (<code>100 Hz</code>, zero per-record z-norm) → Multi-scale Stem (<code>k ∈ {5, 11, 21}</code>) → 4 SE-ResNet stages → <code>[Attn, Max, Mean]</code> pool → latent <code>z ∈ ℝ⁵¹²</code> (BN-safe MC-Dropout <code>p = 0.1</code>).
-            </span>
-          </div>
-
-          <div class="arch-cards-grid">
-            <article class="arch-card arch-card--cbm" data-arch-card="cbm">
-              <div class="arch-card-head">
-                <div>
-                  <div class="arch-card-kicker">Scalar Linear Bottleneck</div>
-                  <h3 class="arch-card-title">Concept Bottleneck Model (<code>CBM</code>)</h3>
-                </div>
-                <div class="arch-card-tags">
-                  <span class="p-pill p-pill--cbm">cbm_detached</span>
-                  <span class="p-pill p-pill--cbm">cbm_joint</span>
-                </div>
-              </div>
-
-              <div class="arch-diagram" aria-label="CBM architecture flow">
-                <span class="arch-node">ECG 12×1000</span>
-                <span class="arch-arrow">→</span>
-                <span class="arch-node">SEResNet1D z ∈ ℝ⁵¹²</span>
-                <span class="arch-arrow">→</span>
-                <span class="arch-node arch-node--cbm">Concept Head ĉ ∈ ℝᴷ</span>
-                <span class="arch-arrow">→</span>
-                <span class="arch-node arch-node--cbm">Linear Wĉ + b</span>
-                <span class="arch-arrow">→</span>
-                <span class="arch-node">Conditions</span>
-              </div>
-
-              <div class="arch-eq"><code>p_c = σ(W_c · ĉ + b_c)</code> — prediction depends <em>only</em> on scalar concepts <code>ĉ</code> (no bypass from <code>z</code>).</div>
-
-              <ul class="arch-bullets">
-                <li><strong><code>cbm_detached</code> (2-Stage Sequential):</strong> Trains the encoder + concept head first, then freezes <code>ĉ.detach()</code> and trains the linear task head alone. Guarantees <strong>zero task-gradient concept leakage</strong>, highest concept fidelity (<code>r ≈ 0.86</code>), and exact global per-concept weights.</li>
-                <li><strong><code>cbm_joint</code> (End-to-End):</strong> Optimizes <code>L_task + λ·L_concept</code> jointly; boosts task AUROC over detached, but task gradients can encode extra non-concept cues into continuous/scalar concept values (higher Excess Leakage <code>Δ</code>).</li>
-                <li><strong>Causal Interventions:</strong> Overriding <code>c_k</code> replaces scalar <code>ĉ_k</code> directly, shifting logits globally by <code>Δlogit_c = w_kc · Δĉ_k</code> across every ECG.</li>
-              </ul>
-            </article>
-
-            <article class="arch-card arch-card--cem" data-arch-card="cem">
-              <div class="arch-card-head">
-                <div>
-                  <div class="arch-card-kicker">Waveform-Conditioned Embedding Bottleneck</div>
-                  <h3 class="arch-card-title">Concept Embedding Model (<code>CEM</code>)</h3>
-                </div>
-                <div class="arch-card-tags">
-                  <span class="p-pill p-pill--cem">cem</span>
-                  <span class="p-pill p-pill--cem">RandInt p = 0.25</span>
-                </div>
-              </div>
-
-              <div class="arch-diagram" aria-label="CEM architecture flow">
-                <span class="arch-node">ECG 12×1000</span>
-                <span class="arch-arrow">→</span>
-                <span class="arch-node">z ∈ ℝ⁵¹²</span>
-                <span class="arch-arrow">→</span>
-                <span class="arch-node arch-node--cem">ĉ_k &amp; Polarity (c_k⁺, c_k⁻ ∈ ℝ¹⁶)</span>
-                <span class="arch-arrow">→</span>
-                <span class="arch-node arch-node--cem">Mix e_k ∈ ℝ¹⁶</span>
-                <span class="arch-arrow">→</span>
-                <span class="arch-node arch-node--cem">Linear W[e₁;…;e_K] + b</span>
-              </div>
-
-              <div class="arch-eq">
-                <div><code>Binary / Presence:</code> <code>e_k = ĉ_k · c_k⁺ + (1 − ĉ_k) · c_k⁻</code></div>
-                <div><code>Continuous / Angle:</code> <code>e_k = σ(ĉ_k) · c_k⁺ + (1 − σ(ĉ_k)) · c_k⁻ + ĉ_k · w_k^cont</code></div>
-              </div>
-
-              <ul class="arch-bullets">
-                <li><strong>Solving Scalar Capacity Limits:</strong> Instead of forcing each concept through 1 scalar, CEM assigns two learned <code>16-D</code> context embeddings <code>(c_k⁺, c_k⁻)</code> from <code>z</code> plus a non-saturating linear skip <code>ĉ_k · w_k^cont</code> for continuous ECG amplitudes, intervals, and angles.</li>
-                <li><strong>Accuracy + Intervention Alignment:</strong> Matches or exceeds Black-Box AUROC (<code>0.9323</code> superdiagnostic, <code>0.9496</code> rhythm) with near-zero Excess Leakage (<code>Δ ≈ 0</code>); random concept interventions (<code>RandInt</code>) during training keep test-time concept edits responsive.</li>
-                <li><strong>Local Weights &amp; Steering:</strong> Editing <code>c_k</code> re-gates <code>(c_k⁺, c_k⁻)</code> and scales <code>w_k^cont</code>, yielding patient-specific local attribution <code>∂logit_c / ∂c_k</code>.</li>
-              </ul>
-            </article>
-          </div>
-
-          <div class="arch-baselines-row" data-arch-card="baselines">
-            <span><strong>Baselines:</strong></span>
-            <span><code>multitask</code> predicts concepts as an auxiliary training objective while its MLP task head reads raw latent <code>z</code> directly (concept sliders are read-only).</span>
-            <span><code>blackbox</code> maps <code>z → MLP Task Head</code> directly with no concept head as an unconstrained upper-bound reference.</span>
-          </div>
-
-          <div class="arch-table-wrap">
-            <table class="arch-compare-table">
-              <thead>
-                <tr>
-                  <th>Family</th>
-                  <th>Information Bottleneck</th>
-                  <th>Task Predictor</th>
-                  <th>Concept Edit Effect</th>
-                  <th>Key Trade-off</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><code>cbm_detached</code></td>
-                  <td>Strict scalar <code>ĉ ∈ ℝᴷ</code> (frozen S2)</td>
-                  <td>Linear <code>Wĉ + b</code></td>
-                  <td>Global exact (<code>w_kc · Δĉ_k</code>)</td>
-                  <td>Zero leakage, Min-Set pruning, clean attribution; lower capacity on small tiers</td>
-                </tr>
-                <tr>
-                  <td><code>cbm_joint</code></td>
-                  <td>Strict scalar <code>ĉ ∈ ℝᴷ</code> (joint S1)</td>
-                  <td>Linear <code>Wĉ + b</code></td>
-                  <td>Global exact (<code>w_kc · Δĉ_k</code>)</td>
-                  <td>Higher task AUROC than detached, higher concept leakage risk</td>
-                </tr>
-                <tr>
-                  <td><code>cem</code></td>
-                  <td><code>K</code> embeddings <code>e_k ∈ ℝ¹⁶</code> gated by <code>ĉ_k</code></td>
-                  <td>Linear <code>W[e₁;…;e_K] + b</code></td>
-                  <td>Local sample-specific (<code>∂logit/∂ĉ_k</code>)</td>
-                  <td>Black-box accuracy + test-time intervenability; embeddings carry extra signal</td>
-                </tr>
-                <tr>
-                  <td><code>multitask</code></td>
-                  <td>None (aux concept head only)</td>
-                  <td><code>MLP(z)</code> directly</td>
-                  <td>Read-only (task bypasses <code>ĉ</code>)</td>
-                  <td>Concept regularization without causal bottleneck</td>
-                </tr>
-                <tr>
-                  <td><code>blackbox</code></td>
-                  <td>None</td>
-                  <td><code>MLP(z)</code> directly</td>
-                  <td>No concepts exposed</td>
-                  <td>Unconstrained accuracy baseline only</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          </div>
-
-          <div id="arch-view-training" class="arch-subview" style="display:none">
-            <div class="arch-encoder-strip">
-              <span class="arch-enc-label">Shared Optimization &amp; Zero-Leakage Protocol:</span>
-              <span class="arch-enc-desc">
-                Trained strictly on PTB-XL <code>strat_fold 1–8</code> (<code>16,683</code> ECGs), validated on <code>fold 9</code> (<code>2,099</code>, checkpoint selection &amp; per-class F1 thresholds), tested on <code>fold 10</code> (<code>2,103</code>).
-                <code>ConceptNormalizer</code> fit on <code>train</code> observed concepts (<code>clip_z = 4.0</code>).
-                <code>L_task</code> = multi-label BCE w/ capped <code>pos_weight ∈ [1, 10]</code>; <code>L_concept</code> = masked typed loss (soft/binary BCE, <code>0.5·NLL + 0.5·Huber</code>, periodic <code>e⁻ˡᵛ(1 − cos Δθ)</code>, <code>var_reg = 1e⁻³</code>).
-                <code>AdamW</code> (<code>wd = 1e⁻⁴</code>, grad clip <code>2.0</code>, <code>BF16</code>, batch <code>128</code>), <code>CosineAnnealingLR</code> (<code>η_min = 1e⁻⁵</code>), early stopping (<code>patience = 10</code>).
-              </span>
-            </div>
-
-            <div class="train-cards-grid">
-              <article class="train-card train-card--cbm" data-train-card="cbm_detached">
-                <div class="arch-card-head">
-                  <div>
-                    <div class="arch-card-kicker">2-Stage Sequential Training</div>
-                    <h3 class="arch-card-title"><code>cbm_detached</code></h3>
-                  </div>
-                  <span class="p-pill p-pill--cbm">No Task Grad Leak</span>
-                </div>
-                <div class="arch-diagram" aria-label="cbm_detached training stages">
-                  <span class="arch-node arch-node--cbm">S1 (≤35 ep, lr 1e⁻³): Encoder + ConceptHead on L_concept</span>
-                  <span class="arch-arrow">→</span>
-                  <span class="arch-node">Freeze Encoder &amp; Head</span>
-                  <span class="arch-arrow">→</span>
-                  <span class="arch-node arch-node--cbm">S2 (≤25 ep, lr 3e⁻³): Linear TaskHead on ĉ.detach()</span>
-                </div>
-                <ul class="arch-bullets">
-                  <li><strong>Stage 1 checkpoint:</strong> Saves lowest <code>val_concept_loss</code> (train fold <code>1–8</code> → val fold <code>9</code>).</li>
-                  <li><strong>Stage 2 isolation:</strong> Evaluates <code>SEResNet1D</code> in <code>eval()</code> mode and trains <em>only</em> linear <code>TaskHead</code> weights on detached scalars <code>ĉ</code>; zero task gradients ever touch waveform features.</li>
-                </ul>
-              </article>
-
-              <article class="train-card train-card--cbm" data-train-card="cbm_joint">
-                <div class="arch-card-head">
-                  <div>
-                    <div class="arch-card-kicker">End-to-End Scalar Joint + RandInt</div>
-                    <h3 class="arch-card-title"><code>cbm_joint</code></h3>
-                  </div>
-                  <span class="p-pill p-pill--cbm">RandInt p = 0.25</span>
-                </div>
-                <div class="arch-diagram" aria-label="cbm_joint training flow">
-                  <span class="arch-node arch-node--cbm">1-Stage (≤50 ep, lr 1e⁻³)</span>
-                  <span class="arch-arrow">→</span>
-                  <span class="arch-node">L_task + λ(t)·L_concept (λ: 1.0 → 0.5)</span>
-                  <span class="arch-arrow">→</span>
-                  <span class="arch-node">Best val_macro_auroc</span>
-                </div>
-                <ul class="arch-bullets">
-                  <li><strong>Cosine Loss Schedule:</strong> Jointly updates encoder, concept head, and linear task head as <code>λ(t)</code> decays from <code>1.0 → 0.5</code>.</li>
-                  <li><strong><code>RandInt (p = 0.25)</code>:</strong> Randomly swaps observed scalar concepts <code>ĉ_k</code> with ground-truth <code>c_k</code> during training; still allows task gradients to smuggle non-concept information into <code>ĉ</code>.</li>
-                </ul>
-              </article>
-
-              <article class="train-card train-card--cem" data-train-card="cem">
-                <div class="arch-card-head">
-                  <div>
-                    <div class="arch-card-kicker">End-to-End Embedding + RandInt</div>
-                    <h3 class="arch-card-title"><code>cem</code></h3>
-                  </div>
-                  <span class="p-pill p-pill--cem">RandInt p = 0.25</span>
-                </div>
-                <div class="arch-diagram" aria-label="cem training flow">
-                  <span class="arch-node arch-node--cem">1-Stage (≤50 ep, lr 1e⁻³)</span>
-                  <span class="arch-arrow">→</span>
-                  <span class="arch-node">RandInt gates c_used → Mix (c⁺, c⁻) + w_cont</span>
-                  <span class="arch-arrow">→</span>
-                  <span class="arch-node arch-node--cem">L_task + λ(t)·L_concept (1.0 → 0.5)</span>
-                </div>
-                <ul class="arch-bullets">
-                  <li><strong>End-to-End Polarity Learning:</strong> Task gradients optimize linear head weights, <code>16-D</code> polarity nets <code>(c_k⁺, c_k⁻)</code>, and <code>w_k^cont</code> alongside typed <code>L_concept</code> supervision on <code>ĉ_k</code>.</li>
-                  <li><strong>Why <code>RandInt</code> Matters:</strong> Substituting 25% of observed gates with GT during training prevents CEM from ignoring concept probability gates at test time.</li>
-                </ul>
-              </article>
-
-              <article class="train-card" data-train-card="multitask">
-                <div class="arch-card-head">
-                  <div>
-                    <div class="arch-card-kicker">Auxiliary Concept Regularization</div>
-                    <h3 class="arch-card-title"><code>multitask</code></h3>
-                  </div>
-                  <span class="p-pill">No RandInt · No Bottleneck</span>
-                </div>
-                <div class="arch-diagram" aria-label="multitask training flow">
-                  <span class="arch-node">1-Stage (≤50 ep, lr 1e⁻³)</span>
-                  <span class="arch-arrow">→</span>
-                  <span class="arch-node">L_task(MLP(z)) + λ(t)·L_concept(ConceptHead(z))</span>
-                  <span class="arch-arrow">→</span>
-                  <span class="arch-node">Best val_macro_auroc</span>
-                </div>
-                <ul class="arch-bullets">
-                  <li><strong>Auxiliary Supervision Only:</strong> Concepts shape shared encoder representation <code>z ∈ ℝ⁵¹²</code> (same cosine schedule <code>λ: 1.0 → 0.5</code>), while <code>MLP(z)</code> predicts conditions directly without routing through concepts.</li>
-                </ul>
-              </article>
-
-              <article class="train-card" data-train-card="blackbox">
-                <div class="arch-card-head">
-                  <div>
-                    <div class="arch-card-kicker">Direct Unconstrained Supervision</div>
-                    <h3 class="arch-card-title"><code>blackbox</code></h3>
-                  </div>
-                  <span class="p-pill">L_task Only</span>
-                </div>
-                <div class="arch-diagram" aria-label="blackbox training flow">
-                  <span class="arch-node">1-Stage (≤50 ep, lr 1e⁻³)</span>
-                  <span class="arch-arrow">→</span>
-                  <span class="arch-node">SEResNet1D → MLP(z) → L_task</span>
-                  <span class="arch-arrow">→</span>
-                  <span class="arch-node">Best val_macro_auroc</span>
-                </div>
-                <ul class="arch-bullets">
-                  <li><strong>Accuracy Reference:</strong> Trains <code>SEResNet1D</code> + 128-D hidden MLP solely on multi-label condition BCE with capped <code>pos_weight</code> (no concept head or <code>ConceptNormalizer</code>).</li>
-                </ul>
-              </article>
-            </div>
-
-            <div class="arch-table-wrap">
-              <table class="arch-compare-table">
-                <thead>
-                  <tr>
-                    <th>Training Regime</th>
-                    <th>Stages &amp; Budget</th>
-                    <th>Objective</th>
-                    <th>Task Grad → Encoder</th>
-                    <th><code>RandInt</code></th>
-                    <th>Best Checkpoint Criterion</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><code>cbm_detached</code></td>
-                    <td>2 stages (<code>35</code> + <code>25</code> ep; S2 lr <code>3e⁻³</code>)</td>
-                    <td>S1: <code>L_concept</code> · S2: <code>L_task</code></td>
-                    <td><strong>No</strong> (frozen S2)</td>
-                    <td>No</td>
-                    <td>S1: <code>val_concept_loss</code> · S2: <code>val_macro_auroc</code></td>
-                  </tr>
-                  <tr>
-                    <td><code>cbm_joint</code></td>
-                    <td>1 stage (<code>50</code> ep; lr <code>1e⁻³</code>)</td>
-                    <td><code>L_task + λ(t)·L_concept</code> (<code>1.0→0.5</code>)</td>
-                    <td>Yes (via scalar <code>ĉ</code>)</td>
-                    <td><code>p = 0.25</code></td>
-                    <td><code>val_macro_auroc</code> (fold 9)</td>
-                  </tr>
-                  <tr>
-                    <td><code>cem</code></td>
-                    <td>1 stage (<code>50</code> ep; lr <code>1e⁻³</code>)</td>
-                    <td><code>L_task + λ(t)·L_concept</code> (<code>1.0→0.5</code>)</td>
-                    <td>Yes (via <code>ĉ</code> &amp; <code>(c⁺, c⁻)</code>)</td>
-                    <td><code>p = 0.25</code></td>
-                    <td><code>val_macro_auroc</code> (fold 9)</td>
-                  </tr>
-                  <tr>
-                    <td><code>multitask</code></td>
-                    <td>1 stage (<code>50</code> ep; lr <code>1e⁻³</code>)</td>
-                    <td><code>L_task(z) + λ(t)·L_concept</code> (<code>1.0→0.5</code>)</td>
-                    <td>Yes (via <code>MLP(z)</code>)</td>
-                    <td>No</td>
-                    <td><code>val_macro_auroc</code> (fold 9)</td>
-                  </tr>
-                  <tr>
-                    <td><code>blackbox</code></td>
-                    <td>1 stage (<code>50</code> ep; lr <code>1e⁻³</code>)</td>
-                    <td><code>L_task(z)</code> only (<code>λ = 0</code>)</td>
-                    <td>Yes (via <code>MLP(z)</code>)</td>
-                    <td>No</td>
-                    <td><code>val_macro_auroc</code> (fold 9)</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── Controls & Record Browser ──────────────────────────────────── -->
+      <!-- ── Controls & Collapsible Drawers ───────────────────────────────── -->
       <section class="controls" aria-label="Dataset, Task, Model, and Record Filters">
         <div class="control-row control-row--primary">
           <div class="ctrl-field">
@@ -437,66 +265,88 @@
           </div>
 
           <div class="ctrl-meta-pills">
+            <span id="input-sr-pill" class="sr-badge sr-badge--100">100 Hz</span>
             <span id="concept-set-pill" class="meta-pill">—</span>
             <span id="model-info-pill" class="meta-pill">—</span>
-          </div>
-        </div>
-
-        <div id="best-models-bar" class="best-models-bar" aria-label="Best models by task"></div>
-
-        <div class="control-row control-row--filters">
-          <div class="ctrl-field">
-            <label for="filter-condition">Condition</label>
-            <select id="filter-condition">
-              <option value="">All</option>
-            </select>
-          </div>
-
-          <label class="chk-inline" title="Show only 0_clean audited records">
-            <input id="filter-clean" type="checkbox" />
-            <span>0_clean only</span>
-          </label>
-
-          <div class="ctrl-field ctrl-field--search">
-            <label for="filter-q">Search</label>
-            <input id="filter-q" type="text" placeholder="Record ID / label…" />
-          </div>
-
-          <button id="clear-filters-btn" class="secondary-btn small-btn" type="button">Clear Filters</button>
-        </div>
-
-        <!-- Paginated Record List -->
-        <div class="record-browser">
-          <div class="record-browser-bar">
-            <div class="record-browser-title">
-              Records <span id="records-total-label" class="mono-muted">(0)</span>
-            </div>
-            <div class="pagination-controls">
-              <button id="page-prev-btn" class="secondary-btn small-btn" type="button" disabled>‹ Prev Page</button>
-              <span id="page-info-label" class="mono-muted">Page 1 / 1</span>
-              <button id="page-next-btn" class="secondary-btn small-btn" type="button" disabled>Next Page ›</button>
-              <span class="divider-v"></span>
+            <div class="ctrl-stepper">
               <button id="rec-prev-btn" class="secondary-btn small-btn" type="button" title="Previous record">↑ Prev</button>
               <button id="rec-next-btn" class="secondary-btn small-btn" type="button" title="Next record">Next ↓</button>
             </div>
           </div>
-          <div id="record-list-wrap" class="record-list-wrap">
-            <table class="record-table" aria-label="Filtered ECG records">
-              <thead>
-                <tr>
-                  <th>Record ID</th>
-                  <th>Superdiagnostic</th>
-                  <th>Subdiagnostic</th>
-                  <th>Rhythm</th>
-                  <th>Quality</th>
-                </tr>
-              </thead>
-              <tbody id="record-list-body">
-                <tr><td colspan="5" class="hint-cell">Loading records…</td></tr>
-              </tbody>
-            </table>
-          </div>
         </div>
+
+        <div class="ctrl-drawers">
+          <details class="ctrl-drawer" id="best-models-drawer">
+            <summary class="ctrl-drawer-summary">
+              <span>Best Models by Task &amp; Resolution (Quick Pick)</span>
+              <span class="meta-label">Top CEM · Zero-Leakage CBM · 500 Hz Native · Black-Box</span>
+            </summary>
+            <div class="ctrl-drawer-body">
+              <div id="best-models-bar" class="best-models-bar" aria-label="Best models by task"></div>
+            </div>
+          </details>
+
+          <details class="ctrl-drawer" id="record-browser-drawer">
+            <summary class="ctrl-drawer-summary">
+              <span>Browse &amp; Filter ECG Records</span>
+              <span id="records-drawer-count" class="meta-label">(0 records)</span>
+            </summary>
+            <div class="ctrl-drawer-body">
+              <div class="control-row control-row--filters">
+                <div class="ctrl-field">
+                  <label for="filter-condition">Condition</label>
+                  <select id="filter-condition">
+                    <option value="">All</option>
+                  </select>
+                </div>
+
+                <label class="chk-inline" title="Show only 0_clean audited records">
+                  <input id="filter-clean" type="checkbox" />
+                  <span>0_clean only</span>
+                </label>
+
+                <div class="ctrl-field ctrl-field--search">
+                  <label for="filter-q">Search</label>
+                  <input id="filter-q" type="text" placeholder="Record ID / label…" />
+                </div>
+
+                <button id="clear-filters-btn" class="secondary-btn small-btn" type="button">Clear Filters</button>
+              </div>
+
+              <!-- Paginated Record List -->
+              <div class="record-browser">
+                <div class="record-browser-bar">
+                  <div class="record-browser-title">
+                    Records <span id="records-total-label" class="mono-muted">(0)</span>
+                  </div>
+                  <div class="pagination-controls">
+                    <button id="page-prev-btn" class="secondary-btn small-btn" type="button" disabled>‹ Prev Page</button>
+                    <span id="page-info-label" class="mono-muted">Page 1 / 1</span>
+                    <button id="page-next-btn" class="secondary-btn small-btn" type="button" disabled>Next Page ›</button>
+                  </div>
+                </div>
+                <div id="record-list-wrap" class="record-list-wrap">
+                  <table class="record-table" aria-label="Filtered ECG records">
+                    <thead>
+                      <tr>
+                        <th>Record ID</th>
+                        <th>Superdiagnostic</th>
+                        <th>Subdiagnostic</th>
+                        <th>Rhythm</th>
+                        <th>Quality</th>
+                      </tr>
+                    </thead>
+                    <tbody id="record-list-body">
+                      <tr><td colspan="5" class="hint-cell">Loading records…</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div id="active-arch-banner" class="arch-inline-banner" aria-live="polite"></div>
       </section>
 
       <!-- ── 12-Lead Calibrated mV ECG Viewer ───────────────────────────── -->
@@ -629,6 +479,7 @@
               <button class="tab-btn" data-minset="delta_0_010" type="button" title="Show only discovered Min-Set (Δ ≤ 0.01 val AUROC)">Min Δ≤0.01</button>
               <button class="tab-btn" data-minset="delta_0_020" type="button" title="Show only discovered Min-Set (Δ ≤ 0.02 val AUROC)">Min Δ≤0.02</button>
             </div>
+            <button id="toggle-all-groups-btn" class="secondary-btn small-btn" type="button">Collapse All</button>
             <span class="leg-item"><span class="pill-sample pill-sample--pin">PIN</span>Override</span>
           </div>
 
@@ -745,6 +596,29 @@
           </div>
         </div>
       </section>
+
+      <!-- 04 Empirical 11-Group Concept-Task Relationships & LOGO Ablation -->
+      <section class="card" id="relationships-analysis-section">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">04</span> Empirical 11-Group Concept–Task Relationships &amp; LOGO Ablation
+            <span id="rel-analysis-source-label" class="meta-label"></span>
+          </h2>
+        </div>
+        <div id="rel-kpi-strip" class="kpi-strip"></div>
+        <div class="bench-viz-grid">
+          <div class="viz-panel">
+            <div class="pipe-panel-title">11-Group Standalone AUROC &amp; Leave-One-Group-Out (LOGO) Drop</div>
+            <div id="rel-logo-chart"></div>
+          </div>
+          <div class="viz-panel">
+            <div class="pipe-panel-title">Model Weight Alignment (Trained CBM vs. Ground-Truth Logistic Probe)</div>
+            <div id="rel-alignment-table" class="table-scroll">
+              <div class="hint">Run src.concept_relationships to populate 11-group empirical relationships.</div>
+            </div>
+          </div>
+        </div>
+      </section>
     </section>
 
     <!-- ════════════════════════════════════════════════════════════════════ -->
@@ -753,13 +627,18 @@
     <section id="tab-benchmarks" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-benchmarks" style="display:none">
       <div class="masthead-compact">
         <div class="masthead-copy">
-          <span class="masthead-kicker">27-Run Matrix · Leakage Audits · Zenodo 7610236</span>
+          <span class="masthead-kicker">45-Run Matrix (100 Hz + Paired 500 Hz) · Leakage Audits · Zenodo 7610236</span>
           <h1 class="masthead-h1">
             <span class="name-light">PTB-XL Fold-10, Zero-Shot OOD</span>
             <span class="name-bold">&amp; Concept Faithfulness Benchmarks</span>
           </h1>
         </div>
         <div class="viewer-toolbar">
+          <div class="tab-group" id="bench-sr-filter" role="group" aria-label="Filter benchmarks by sampling rate">
+            <button class="tab-btn active" data-sr="ALL" type="button">All Hz</button>
+            <button class="tab-btn" data-sr="100" type="button">100 Hz</button>
+            <button class="tab-btn" data-sr="500" type="button">500 Hz</button>
+          </div>
           <div class="tab-group" id="bench-task-filter" role="group" aria-label="Filter benchmarks by task">
             <button class="tab-btn active" data-task="ALL" type="button">All Tasks</button>
             <button class="tab-btn" data-task="superdiagnostic" type="button">superdiagnostic</button>
@@ -810,6 +689,18 @@
         </div>
         <div id="benchmarks-ood-table" class="table-scroll">
           <div class="hint">Loading OOD summary…</div>
+        </div>
+      </section>
+
+      <!-- Paired 100 Hz vs. Native 500 Hz Comparison -->
+      <section class="card" id="benchmarks-500hz-section">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">02B</span> Paired 100 Hz (T=1000) vs. Native 500 Hz (T=5000) Comparison
+          </h2>
+        </div>
+        <div id="benchmarks-500hz-table" class="table-scroll">
+          <div class="hint">Loading paired 100 Hz vs. 500 Hz comparison…</div>
         </div>
       </section>
 
@@ -920,6 +811,688 @@
       </section>
     </section>
 
+    <!-- ════════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 4: ARCHITECTURE & TRAINING GUIDE (CBM & CEM)                     -->
+    <!-- ════════════════════════════════════════════════════════════════════ -->
+    <section id="tab-architecture" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-architecture" style="display:none">
+      <div class="masthead-compact">
+        <div class="masthead-copy">
+          <span class="masthead-kicker">Model Architectures &amp; Training Procedures · Calibrated 12-Lead ECG Bottlenecks</span>
+          <h1 class="masthead-h1">
+            <span class="name-light">How CBM &amp; Continuous CEM</span>
+            <span class="name-bold">Separate Concepts, Embeddings &amp; Leakage</span>
+          </h1>
+        </div>
+        <div class="viewer-toolbar">
+          <button type="button" class="secondary-btn small-btn arch-back-btn" id="arch-back-workspace-btn">
+            ← Back to Workspace
+          </button>
+        </div>
+      </div>
+
+      <!-- 01: Shared Backbone & 4-Type Concept Representation -->
+      <section class="card">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">01</span> Shared Signal Encoder (<code>SEResNet1D</code>) &amp; 4-Type Concept Representation
+          </h2>
+        </div>
+
+        <div class="arch-svg-wrap" aria-label="Shared SEResNet1D encoder branching into CBM, CEM, Multitask, and Black-Box heads">
+          <svg viewBox="0 0 920 205" class="arch-svg" role="img">
+            <defs>
+              <marker id="arr-ink" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0,0 L7,3.5 L0,7 z" fill="#444444" />
+              </marker>
+              <marker id="arr-blue" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0,0 L7,3.5 L0,7 z" fill="#2b5b84" />
+              </marker>
+              <marker id="arr-red" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0,0 L7,3.5 L0,7 z" fill="#b83b2a" />
+              </marker>
+            </defs>
+
+            <!-- Input -->
+            <rect x="10" y="64" width="150" height="74" rx="4" fill="#fafafa" stroke="#d0d0d0" />
+            <text x="85" y="88" text-anchor="middle" font-size="11.5" font-weight="700" fill="#222222">12-Lead ECG (mV)</text>
+            <text x="85" y="106" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="#555555">(12, 1000/5000)</text>
+            <text x="85" y="121" text-anchor="middle" font-size="9.2" font-family="JetBrains Mono, monospace" fill="#555555">100 Hz | 500 Hz stems</text>
+            <text x="85" y="133" text-anchor="middle" font-size="9" fill="#b83b2a">No per-record z-norm</text>
+
+            <line x1="160" y1="101" x2="195" y2="101" stroke="#444444" stroke-width="1.5" marker-end="url(#arr-ink)" />
+
+            <!-- Encoder -->
+            <rect x="198" y="60" width="166" height="82" rx="4" fill="#fafafa" stroke="#222222" stroke-width="1.2" />
+            <text x="281" y="83" text-anchor="middle" font-size="11.5" font-weight="700" fill="#222222">SEResNet1D</text>
+            <text x="281" y="100" text-anchor="middle" font-size="9.5" fill="#444444">Stem k∈{5,11,21} + 4 SE stages</text>
+            <text x="281" y="115" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="#222222">z ∈ ℝ⁵¹² + MC-Dropout</text>
+            <text x="281" y="131" text-anchor="middle" font-size="9" fill="#767676">mc_drop = 0.10 (epistemic σ)</text>
+
+            <!-- Branch lines from z -->
+            <path d="M364,84 L415,32" fill="none" stroke="#2b5b84" stroke-width="1.5" marker-end="url(#arr-blue)" />
+            <path d="M364,101 L415,101" fill="none" stroke="#b83b2a" stroke-width="1.6" marker-end="url(#arr-red)" />
+            <path d="M364,118 L415,172" fill="none" stroke="#767676" stroke-width="1.4" marker-end="url(#arr-ink)" />
+
+            <!-- Branch 1: CBM -->
+            <rect x="418" y="10" width="218" height="46" rx="4" fill="rgba(43,91,132,0.06)" stroke="#2b5b84" />
+            <text x="527" y="29" text-anchor="middle" font-size="10.2" font-weight="700" fill="#2b5b84">CBM (independent / sequential / joint)</text>
+            <text x="527" y="45" text-anchor="middle" font-size="9.5" font-family="JetBrains Mono, monospace" fill="#444444">ConceptHead → c_act ∈ ℝᴷ (scalar)</text>
+
+            <!-- Branch 2: CEM -->
+            <rect x="418" y="72" width="218" height="58" rx="4" fill="rgba(184,59,42,0.06)" stroke="#b83b2a" />
+            <text x="527" y="91" text-anchor="middle" font-size="11" font-weight="700" fill="#b83b2a">Continuous CEM (cem)</text>
+            <text x="527" y="106" text-anchor="middle" font-size="9.5" font-family="JetBrains Mono, monospace" fill="#444444">c_act + (c⁺, c⁻) ∈ ℝᴷˣ¹⁶ + c·w_cont</text>
+            <text x="527" y="121" text-anchor="middle" font-size="9" fill="#555555">Non-saturating gated concept embeddings</text>
+
+            <!-- Branch 3: Multitask & Blackbox -->
+            <rect x="418" y="148" width="218" height="46" rx="4" fill="#fafafa" stroke="#d0d0d0" />
+            <text x="527" y="167" text-anchor="middle" font-size="11" font-weight="700" fill="#444444">Multitask &amp; Black-Box Baselines</text>
+            <text x="527" y="183" text-anchor="middle" font-size="9.5" font-family="JetBrains Mono, monospace" fill="#666666">z ∈ ℝ⁵¹² directly feeds TaskHead</text>
+
+            <!-- Arrows to TaskHead -->
+            <line x1="636" y1="33" x2="690" y2="78" stroke="#2b5b84" stroke-width="1.5" marker-end="url(#arr-blue)" />
+            <line x1="636" y1="101" x2="690" y2="101" stroke="#b83b2a" stroke-width="1.6" marker-end="url(#arr-red)" />
+            <line x1="636" y1="171" x2="690" y2="124" stroke="#767676" stroke-width="1.4" marker-end="url(#arr-ink)" />
+
+            <!-- TaskHead -->
+            <rect x="694" y="54" width="214" height="94" rx="4" fill="#fafafa" stroke="#222222" stroke-width="1.2" />
+            <text x="801" y="75" text-anchor="middle" font-size="11.5" font-weight="700" fill="#222222">TaskHead (Multi-Label)</text>
+            <text x="801" y="95" text-anchor="middle" font-size="9.8" font-family="JetBrains Mono, monospace" fill="#444444">superdiagnostic (5 classes)</text>
+            <text x="801" y="111" text-anchor="middle" font-size="9.8" font-family="JetBrains Mono, monospace" fill="#444444">subdiagnostic (23 classes)</text>
+            <text x="801" y="127" text-anchor="middle" font-size="9.8" font-family="JetBrains Mono, monospace" fill="#444444">rhythm (12 classes)</text>
+            <text x="801" y="141" text-anchor="middle" font-size="9" fill="#767676">Linear for CBM/CEM · MLP(128) BB/MT</text>
+          </svg>
+        </div>
+
+        <div class="arch-grid-3">
+          <div class="arch-mini-card">
+            <div class="arch-mini-title">1. Presence <code>[0, 1]</code> &amp; De-Leaked SCP Binary <code>{0, 1}</code></div>
+            <p class="arch-copy">
+              Wave fractions (<code>P/Q/R/S/T/U/PR/QRS/ST/QT_present</code>) predict beat-level presence probabilities via <code>c_act = σ(μ)</code>. In <code>hybrid</code>, <code>15</code> de-leaked form codes (excluding <code>DIG, LNGQT, NDT, NST_</code>) + <code>12</code> rhythm flags (omitted on <code>--task rhythm</code> → <code>75</code> vs. <code>87</code>) add binary BCE logits.
+            </p>
+          </div>
+          <div class="arch-mini-card">
+            <div class="arch-mini-title">2. Continuous 12-Lead Morphology &amp; HRV <code>(z)</code></div>
+            <p class="arch-copy">
+              Standardized durations (<code>PR_dur</code>, <code>QTc_Fridericia</code>), calibrated mV territorial ST/T/Q markers (<code>ST_dev_ant/inf/lat</code>, <code>Sokolow_Lyon</code>, <code>QRS_net_V1</code>, <code>Q_R_ratio_*</code>), and HRV (<code>HR_bpm</code>, <code>RMSSD_ms</code>) predict train-standardized <code>z</code>-scores alongside heteroscedastic <code>log σ²</code>.
+            </p>
+          </div>
+          <div class="arch-mini-card">
+            <div class="arch-mini-title">3. 2π-Periodic Circular Frontal Axes <code>(sin θ, cos θ)</code></div>
+            <p class="arch-copy">
+              <code>QRS_axis_deg</code> and <code>T_axis_deg</code> predict unit-circle vectors <code>(sin θ, cos θ)</code> via <code>atan2</code> trained with periodic loss <code>1 − cos(Δθ)</code>, expanded inline to <code>[sin θ, cos θ]</code> before linear <code>TaskHead</code> (or circular CEM gate <code>½(1 + cos θ)</code> + <code>sin θ · w_cont</code>) to eliminate <code>±180°</code> boundary jumps.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02: CBM Variants (cbm_independent vs cbm_sequential vs cbm_joint) -->
+      <section class="card">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">02</span> Concept Bottleneck Models (CBM): Independent vs. 2-Stage Sequential vs. Joint
+          </h2>
+        </div>
+
+        <div class="arch-grid-3">
+          <article class="arch-card arch-card--cbm" id="arch-card-cbm_independent">
+            <div class="arch-card-head">
+              <div>
+                <span class="arch-kicker arch-kicker--cbm">Zero Task-Gradient Leakage · GT Stage 2</span>
+                <h3 class="arch-title"><code>cbm_independent</code> (2-Stage Independent CBM)</h3>
+              </div>
+              <button type="button" class="secondary-btn small-btn arch-try-btn" data-try-family="cbm_independent">
+                Try in Workspace →
+              </button>
+            </div>
+
+            <div class="arch-svg-wrap arch-svg-wrap--compact">
+              <svg viewBox="0 0 430 84" class="arch-svg" role="img" aria-label="cbm_independent two-stage GT diagram">
+                <rect x="4" y="18" width="84" height="44" rx="4" fill="#fafafa" stroke="#d0d0d0" />
+                <text x="46" y="38" text-anchor="middle" font-size="10" font-weight="700" fill="#222222">Encoder z</text>
+                <text x="46" y="52" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#666666">Stage 1</text>
+
+                <line x1="88" y1="40" x2="112" y2="40" stroke="#008080" stroke-width="1.5" />
+
+                <rect x="114" y="14" width="98" height="52" rx="4" fill="rgba(0,128,128,0.07)" stroke="#008080" />
+                <text x="163" y="34" text-anchor="middle" font-size="10" font-weight="700" fill="#008080">ConceptHead</text>
+                <text x="163" y="48" text-anchor="middle" font-size="9.5" font-family="JetBrains Mono, monospace" fill="#222222">ĉ = f(x) ∈ ℝᴷ</text>
+                <text x="163" y="60" text-anchor="middle" font-size="8.5" fill="#767676">r_c = 0.859–0.905</text>
+
+                <line x1="212" y1="40" x2="233" y2="40" stroke="#b83b2a" stroke-width="1.5" stroke-dasharray="3,2" />
+                <rect x="234" y="18" width="56" height="44" rx="3" fill="rgba(0,128,128,0.08)" stroke="#008080" />
+                <text x="262" y="36" text-anchor="middle" font-size="8.8" font-weight="700" fill="#008080">Train: c_gt</text>
+                <text x="262" y="50" text-anchor="middle" font-size="8" fill="#555555">Eval: g(ĉ)</text>
+                <line x1="290" y1="40" x2="310" y2="40" stroke="#008080" stroke-width="1.5" />
+
+                <rect x="312" y="14" width="112" height="52" rx="4" fill="#fafafa" stroke="#222222" />
+                <text x="368" y="34" text-anchor="middle" font-size="10" font-weight="700" fill="#222222">Linear TaskHead</text>
+                <text x="368" y="48" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#444444">Stage 2 (GT c_gt)</text>
+                <text x="368" y="60" text-anchor="middle" font-size="8.5" fill="#008080">g(c_gt) → eval g(f(x))</text>
+              </svg>
+            </div>
+
+            <div class="arch-eq">f: x → ĉ  |  Stage 2: g(c_gt) → y  (eval P(y_c=1 | ĉ) = σ(w_cᵀ ĉ + b_c))</div>
+
+            <p class="arch-copy">
+              <strong>How it works:</strong> Classic Koh et al. (2020) Independent CBM: Stage 1 trains <code>SEResNet1D + ConceptHead</code> on <code>L_concept</code> only; Stage 2 freezes them and trains linear <code>TaskHead</code> directly on zero-imputed ground-truth normalized concepts (<code>mask == 1</code>), then composes <code>g(f(x))</code> at inference.
+            </p>
+            <ul class="arch-list">
+              <li><strong>Lowest Excess Leakage &amp; GT Alignment:</strong> Task supervision never touches Stage-1 filters (<code>r = 0.853–0.890</code>; Excess Δ <code>−0.0095</code> to <code>+0.0363</code>), achieving <code>0.8944</code> (100 Hz) and <code>0.9175</code> (500 Hz) cosine similarity vs. ground-truth logistic probes.</li>
+              <li><strong>Stage-1 Reuse &amp; Fold-10 Accuracy:</strong> Reuses frozen Stage-1 checkpoints via <code>--init-stage1-from</code>; Fold-10 Macro AUROC: <code>0.8903</code> / <code>0.8943</code> super, <code>0.8923</code> / <code>0.9036</code> sub, <code>0.8787</code> / <code>0.8919</code> rhythm.</li>
+            </ul>
+          </article>
+
+          <article class="arch-card arch-card--cbm" id="arch-card-cbm_sequential">
+            <div class="arch-card-head">
+              <div>
+                <span class="arch-kicker arch-kicker--cbm">Zero Task-Gradient Leakage · Strict Bottleneck</span>
+                <h3 class="arch-title"><code>cbm_sequential</code> (2-Stage Sequential CBM)</h3>
+              </div>
+              <button type="button" class="secondary-btn small-btn arch-try-btn" data-try-family="cbm_sequential">
+                Try in Workspace →
+              </button>
+            </div>
+
+            <div class="arch-svg-wrap arch-svg-wrap--compact">
+              <svg viewBox="0 0 430 84" class="arch-svg" role="img" aria-label="cbm_sequential stop-gradient diagram">
+                <rect x="4" y="18" width="84" height="44" rx="4" fill="#fafafa" stroke="#d0d0d0" />
+                <text x="46" y="38" text-anchor="middle" font-size="10" font-weight="700" fill="#222222">Encoder z</text>
+                <text x="46" y="52" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#666666">Stage 1</text>
+
+                <line x1="88" y1="40" x2="112" y2="40" stroke="#2b5b84" stroke-width="1.5" />
+
+                <rect x="114" y="14" width="98" height="52" rx="4" fill="rgba(43,91,132,0.06)" stroke="#2b5b84" />
+                <text x="163" y="34" text-anchor="middle" font-size="10" font-weight="700" fill="#2b5b84">ConceptHead</text>
+                <text x="163" y="48" text-anchor="middle" font-size="9.5" font-family="JetBrains Mono, monospace" fill="#222222">c_act ∈ ℝᴷ</text>
+                <text x="163" y="60" text-anchor="middle" font-size="8.5" fill="#767676">r_c = 0.859–0.905</text>
+
+                <!-- Stop-gradient gate -->
+                <line x1="212" y1="40" x2="233" y2="40" stroke="#b83b2a" stroke-width="1.5" stroke-dasharray="3,2" />
+                <rect x="234" y="21" width="54" height="38" rx="3" fill="rgba(184,59,42,0.08)" stroke="#b83b2a" />
+                <text x="261" y="38" text-anchor="middle" font-size="9" font-weight="700" fill="#b83b2a">.detach()</text>
+                <text x="261" y="51" text-anchor="middle" font-size="8" fill="#b83b2a">no ∂L/∂z</text>
+                <line x1="288" y1="40" x2="310" y2="40" stroke="#2b5b84" stroke-width="1.5" />
+
+                <rect x="312" y="14" width="112" height="52" rx="4" fill="#fafafa" stroke="#222222" />
+                <text x="368" y="34" text-anchor="middle" font-size="10" font-weight="700" fill="#222222">Linear TaskHead</text>
+                <text x="368" y="48" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#444444">Stage 2 (fixed c)</text>
+                <text x="368" y="60" text-anchor="middle" font-size="8.5" fill="#2b5b84">Global causal weights</text>
+              </svg>
+            </div>
+
+            <div class="arch-eq">P(y_c = 1 | c_act) = σ(w_cᵀ c_act + b_c)   ∀ condition c ∈ {1…C}</div>
+
+            <p class="arch-copy">
+              <strong>How it works:</strong> Stage 1 trains <code>SEResNet1D + ConceptHead</code> purely on NeuroKit2 ECG concepts (+ de-leaked SCP flags on <code>hybrid</code>). Stage 2 freezes them, sets <code>c_used = c_act.detach()</code>, and fits a purely linear multi-label <code>TaskHead</code>.
+            </p>
+            <ul class="arch-list">
+              <li><strong>Zero Task Leakage:</strong> Task gradients never modify waveform filters, and missing concepts (<code>mask = 0</code>) never receive spurious leakage gradients; linear weights collapse circular <code>(w_sin, w_cos)</code> cleanly in <code>Pruning &amp; Relations</code>.</li>
+              <li><strong>High Concept Fidelity &amp; Sparse Pruning:</strong> Reaches continuous <code>r = 0.853–0.890</code> (<code>0.8680</code> @ 500 Hz sub), enables sparse counterfactual flips, and prunes to compact Min-Sets (<code>60 → 23</code> super, <code>60 → 24</code> sub, <code>60 → 4</code> rhythm <code>{HR_bpm, RMSSD_ms, P_amp_II, U_dur}</code>).</li>
+              <li><strong>Trade-off:</strong> Strictly bounded by the annotated concept vocabulary (Fold-10 Macro AUROC: <code>0.8945</code> / <code>0.8983</code> super, <code>0.9088</code> / <code>0.9100</code> sub, <code>0.9109</code> / <code>0.9241</code> rhythm).</li>
+            </ul>
+          </article>
+
+          <article class="arch-card arch-card--cbm" id="arch-card-cbm_joint">
+            <div class="arch-card-head">
+              <div>
+                <span class="arch-kicker arch-kicker--warn">End-to-End Scalar Bottleneck · Concept Leakage Risk</span>
+                <h3 class="arch-title"><code>cbm_joint</code> (End-to-End Joint CBM)</h3>
+              </div>
+              <button type="button" class="secondary-btn small-btn arch-try-btn" data-try-family="cbm_joint">
+                Try in Workspace →
+              </button>
+            </div>
+
+            <div class="arch-svg-wrap arch-svg-wrap--compact">
+              <svg viewBox="0 0 430 84" class="arch-svg" role="img" aria-label="cbm_joint end-to-end gradient flow diagram">
+                <rect x="4" y="18" width="84" height="44" rx="4" fill="#fafafa" stroke="#d0d0d0" />
+                <text x="46" y="38" text-anchor="middle" font-size="10" font-weight="700" fill="#222222">Encoder z</text>
+                <text x="46" y="52" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#666666">Shared</text>
+
+                <line x1="88" y1="40" x2="112" y2="40" stroke="#2b5b84" stroke-width="1.5" />
+
+                <rect x="114" y="14" width="110" height="52" rx="4" fill="rgba(166,124,0,0.07)" stroke="#a67c00" />
+                <text x="169" y="34" text-anchor="middle" font-size="10" font-weight="700" fill="#222222">ConceptHead</text>
+                <text x="169" y="48" text-anchor="middle" font-size="9.5" font-family="JetBrains Mono, monospace" fill="#222222">c_used = c_act</text>
+                <text x="169" y="60" text-anchor="middle" font-size="8.5" fill="#a67c00">RandInt (p = 0.25)</text>
+
+                <line x1="224" y1="40" x2="296" y2="40" stroke="#a67c00" stroke-width="1.5" />
+                <text x="260" y="32" text-anchor="middle" font-size="8.5" fill="#a67c00">∂L_task/∂z</text>
+
+                <rect x="298" y="14" width="126" height="52" rx="4" fill="#fafafa" stroke="#222222" />
+                <text x="361" y="34" text-anchor="middle" font-size="10" font-weight="700" fill="#222222">Linear TaskHead</text>
+                <text x="361" y="48" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#444444">L_task + λ_c L_con</text>
+                <text x="361" y="60" text-anchor="middle" font-size="8.5" fill="#a67c00">Joint optimization</text>
+              </svg>
+            </div>
+
+            <div class="arch-eq">L = L_task(c_used) + λ_c(t) · L_concept(c)   (RandInt p = 0.25 on observed mask = 1)</div>
+
+            <p class="arch-copy">
+              <strong>How it works:</strong> Uses the exact same scalar bottleneck and linear <code>TaskHead</code> as <code>cbm_sequential</code>, but optimizes concept and task losses jointly so condition gradients flow through <code>c_act</code> into <code>SEResNet1D</code>.
+            </p>
+            <ul class="arch-list">
+              <li><strong>Higher Scalar AUROC:</strong> Lifts Fold-10 superdiagnostic Macro AUROC to <code>0.9263</code> (<code>100 Hz</code>) and <code>0.9332</code> (<code>500 Hz</code>) on <code>clinical_12lead</code> (<code>0_clean = 0.9411 / 0.9433</code>).</li>
+              <li><strong>Concept Leakage Warning:</strong> Task gradients trade concept purity (<code>r</code> drops to <code>0.515–0.732</code>) to encode non-concept pathology cues inside residuals — hitting <code>Excess Δ = +0.3213</code> AUROC on <code>minimal</code> (<code>+0.0622</code> on <code>clinical_12lead</code>).</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- 03: Continuous Concept Embedding Models (CEM) -->
+      <section class="card">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">03</span> Continuous Concept Embedding Models (CEM): Non-Saturating Pareto Architecture
+          </h2>
+        </div>
+
+        <article class="arch-card arch-card--cem" id="arch-card-cem">
+          <div class="arch-card-head">
+            <div>
+              <span class="arch-kicker arch-kicker--cem">Pareto Frontier · Contextual Polarity (c⁺, c⁻) + Continuous Concept Slope</span>
+              <h3 class="arch-title"><code>cem</code> (Continuous Concept Embedding Model)</h3>
+            </div>
+            <button type="button" class="secondary-btn small-btn arch-try-btn" data-try-family="cem">
+              Try in Workspace →
+            </button>
+          </div>
+
+          <div class="arch-svg-wrap" aria-label="Continuous Concept Embedding Layer diagram">
+            <svg viewBox="0 0 900 132" class="arch-svg" role="img">
+              <defs>
+                <marker id="cem-arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                  <path d="M0,0 L7,3.5 L0,7 z" fill="#b83b2a" />
+                </marker>
+              </defs>
+
+              <rect x="8" y="34" width="118" height="62" rx="4" fill="#fafafa" stroke="#222222" />
+              <text x="67" y="56" text-anchor="middle" font-size="11" font-weight="700" fill="#222222">Encoder Latent</text>
+              <text x="67" y="74" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="#555555">z ∈ ℝ⁵¹²</text>
+
+              <line x1="126" y1="50" x2="178" y2="30" stroke="#b83b2a" stroke-width="1.5" marker-end="url(#cem-arr)" />
+              <line x1="126" y1="80" x2="178" y2="96" stroke="#2b5b84" stroke-width="1.5" marker-end="url(#arr-blue)" />
+
+              <rect x="182" y="8" width="214" height="44" rx="4" fill="rgba(184,59,42,0.06)" stroke="#b83b2a" />
+              <text x="289" y="27" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b83b2a">ConceptHead (Supervised Scalar)</text>
+              <text x="289" y="42" text-anchor="middle" font-size="9.5" font-family="JetBrains Mono, monospace" fill="#222222">c_act[k]: prob / bin / z / angle</text>
+
+              <rect x="182" y="72" width="214" height="50" rx="4" fill="rgba(43,91,132,0.06)" stroke="#2b5b84" />
+              <text x="289" y="92" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2b5b84">Pair Embedding Net (per concept k)</text>
+              <text x="289" y="108" text-anchor="middle" font-size="9.5" font-family="JetBrains Mono, monospace" fill="#222222">(c_k⁺, c_k⁻) ∈ ℝ¹⁶×²  +  w_cont,k ∈ ℝ¹⁶</text>
+
+              <line x1="396" y1="30" x2="454" y2="54" stroke="#b83b2a" stroke-width="1.5" marker-end="url(#cem-arr)" />
+              <line x1="396" y1="97" x2="454" y2="74" stroke="#2b5b84" stroke-width="1.5" marker-end="url(#arr-blue)" />
+
+              <rect x="458" y="22" width="236" height="84" rx="4" fill="#fafafa" stroke="#b83b2a" stroke-width="1.3" />
+              <text x="576" y="42" text-anchor="middle" font-size="11" font-weight="700" fill="#b83b2a">ConceptEmbeddingLayer.mix()</text>
+              <text x="576" y="60" text-anchor="middle" font-size="9.5" font-family="JetBrains Mono, monospace" fill="#222222">e_k = gate(c_k)·c_k⁺ + (1−gate)·c_k⁻</text>
+              <text x="576" y="75" text-anchor="middle" font-size="9.5" font-family="JetBrains Mono, monospace" fill="#b83b2a">    + cont(c_k) · w_cont,k</text>
+              <text x="576" y="94" text-anchor="middle" font-size="9" fill="#555555">E = 16 dims/concept → concat(e₁…e_K)</text>
+
+              <line x1="694" y1="64" x2="736" y2="64" stroke="#b83b2a" stroke-width="1.6" marker-end="url(#cem-arr)" />
+
+              <rect x="740" y="28" width="150" height="72" rx="4" fill="#fafafa" stroke="#222222" />
+              <text x="815" y="51" text-anchor="middle" font-size="11" font-weight="700" fill="#222222">Linear TaskHead</text>
+              <text x="815" y="68" text-anchor="middle" font-size="9.5" font-family="JetBrains Mono, monospace" fill="#444444">in_dim = K × 16</text>
+              <text x="815" y="85" text-anchor="middle" font-size="9" fill="#2d7a56">Matches black-box acc</text>
+            </svg>
+          </div>
+
+          <div class="arch-eq-grid">
+            <div class="arch-eq"><strong>Presence / Binary:</strong> e_k = c_k·c_k⁺ + (1−c_k)·c_k⁻</div>
+            <div class="arch-eq"><strong>Continuous (z):</strong> e_k = σ(c_k)·c_k⁺ + (1−σ(c_k))·c_k⁻ + c_k·w_cont</div>
+            <div class="arch-eq"><strong>Angle (θ rad):</strong> e_k = ½(1+cos θ)·c_k⁺ + ½(1−cos θ)·c_k⁻ + sin θ·w_cont</div>
+          </div>
+
+          <div class="arch-grid-2" style="margin-top:0.7rem">
+            <div>
+              <h4 class="arch-subhead">Why This Solves Classic CBM &amp; CEM Limits</h4>
+              <p class="arch-copy">
+                Instead of compressing each ECG biomarker into a single scalar before classification, CEM represents concept <code>k</code> by interpolating two waveform-contextual <code>16-D</code> embeddings <code>(c_k⁺, c_k⁻)</code> using <code>c_k</code>, plus a non-saturating linear skip <code>c_k · w_cont,k</code> for continuous amplitudes, intervals, and angles so extreme ST shifts or hypertrophy voltages never saturate.
+              </p>
+            </div>
+            <div>
+              <h4 class="arch-subhead">Accuracy, Leakage &amp; Local Interventions</h4>
+              <ul class="arch-list">
+                <li><strong>Matches / Beats Black-Box Across All 3 Tasks:</strong> <code>clinical_12lead_cem</code> reaches Fold-10 Macro AUROC <code>0.9283</code> (<code>100 Hz</code>) / <code>0.9336</code> (<code>500 Hz</code> super), <code>0.9299</code> (<code>subdiagnostic</code>), and <code>0.9460</code> (<code>rhythm</code>; 500 Hz zero-shot OOD <code>0.9508</code>) with near-zero Excess Δ (<code>−0.0091 to +0.0049</code>).</li>
+                <li><strong>Residual Capacity &amp; Steering:</strong> Embedding residual gain drops from <code>+0.2471</code> (<code>minimal</code>) to <code>+0.0473</code> (<code>clinical_12lead</code>) and <code>+0.0363</code> (<code>hybrid</code>). Explorer weights compute exact local gradients <code>∂logit_c / ∂c_k</code> (including periodic angular derivatives) at the current ECG.</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- 04: Comparison Table & Intervention Mechanics -->
+      <section class="card">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">04</span> 6-Family Architectural Comparison &amp; Intervention Mechanics
+          </h2>
+        </div>
+
+        <div class="table-scroll" id="arch-comparison-table">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Family</th>
+                <th>Bottleneck Input to TaskHead</th>
+                <th>Gradient Isolation</th>
+                <th>Intervention Sliders &amp; Auto Counterfactuals</th>
+                <th>Excess Leakage &amp; Accuracy Profile</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>cbm_independent</code></td>
+                <td>Scalar <code>c_act ∈ ℝ^(K+n_ang)</code> (S2 trained on GT <code>c_gt</code>)</td>
+                <td>Strict 2-stage freeze (Stage 2 uses GT)</td>
+                <td>Global linear steering (collapsed <code>(sin θ, cos θ)</code>); counterfactual flips</td>
+                <td>Zero task leakage (<code>Δ=−0.0095 to +0.0363</code>); GT probe cosine <code>0.894–0.918</code>; 100/500 Hz <code>r=0.983</code></td>
+                <td><button type="button" class="secondary-btn small-btn arch-try-btn" data-try-family="cbm_independent">Load Best →</button></td>
+              </tr>
+              <tr>
+                <td><code>cbm_sequential</code></td>
+                <td>Scalar <code>c_act ∈ ℝ^(K+n_ang)</code></td>
+                <td>Strict 2-stage freeze (<code>.detach()</code>)</td>
+                <td>Global linear steering; sparse counterfactual flips &amp; Min-Set filtering</td>
+                <td>Zero task leakage (<code>Δ=0.011–0.057</code>); concept <code>r = 0.853–0.890</code>; Min-Set <code>−77.2%</code></td>
+                <td><button type="button" class="secondary-btn small-btn arch-try-btn" data-try-family="cbm_sequential">Load Best →</button></td>
+              </tr>
+              <tr>
+                <td><code>cbm_joint</code></td>
+                <td>Scalar <code>c_act ∈ ℝ^(K+n_ang)</code> (w/ <code>RandInt p=0.25</code>)</td>
+                <td><code>mask == 0</code> detached; observed paths joint</td>
+                <td>Global linear steering; responds to sliders &amp; counterfactuals</td>
+                <td>Higher scalar AUROC (<code>0.9263 / 0.9332 @500Hz</code>), strong leakage on <code>minimal</code> (<code>+0.3213</code>)</td>
+                <td><button type="button" class="secondary-btn small-btn arch-try-btn" data-try-family="cbm_joint">Load Best →</button></td>
+              </tr>
+              <tr>
+                <td><code>cem</code></td>
+                <td>Mixed embeddings <code>e ∈ ℝ^(K×16)</code> + <code>cont(c)·w_cont</code></td>
+                <td>Structured via <code>(c⁺, c⁻)</code> + <code>RandInt</code>; <code>mask==0</code> detached</td>
+                <td>Local gated steering (<code>∂logit/∂c_k</code>); counterfactuals up to 24 edits</td>
+                <td>Pareto best: <code>0.934 / 0.930 / 0.946</code> (<code>0.951</code> 500 Hz rhythm OOD) w/ <code>Excess Δ ≈ 0</code></td>
+                <td><button type="button" class="secondary-btn small-btn arch-try-btn" data-try-family="cem">Load Best →</button></td>
+              </tr>
+              <tr>
+                <td><code>multitask</code></td>
+                <td>Raw CNN latent <code>z ∈ ℝ⁵¹²</code> (concepts auxiliary)</td>
+                <td>None (shared encoder)</td>
+                <td>Read-only concepts (task head bypasses bottleneck)</td>
+                <td>Strongest superdiagnostic AUROC (<code>0.9343 @ 500 Hz</code> / <code>0.9337 hybrid</code>) &amp; OOD (<code>0.8878</code>)</td>
+                <td><button type="button" class="secondary-btn small-btn arch-try-btn" data-try-family="multitask">Load Best →</button></td>
+              </tr>
+              <tr>
+                <td><code>blackbox</code></td>
+                <td>Raw CNN latent <code>z ∈ ℝ⁵¹²</code> (no ConceptHead)</td>
+                <td>None (end-to-end <code>SEResNet1D</code> baseline)</td>
+                <td>Not intervenable (baseline accuracy reference)</td>
+                <td>Task-only ceiling without explanations (<code>0.9379 @ 500 Hz super / 0.9107 sub / 0.9482 rhy</code>)</td>
+                <td><button type="button" class="secondary-btn small-btn arch-try-btn" data-try-family="blackbox">Load Best →</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="arch-grid-2" style="margin-top:0.85rem">
+          <div class="arch-mini-card" id="arch-card-multitask">
+            <div class="arch-mini-title">Causal Slider Overrides &amp; Physiological Coupling</div>
+            <p class="arch-copy">
+              Moving a slider sets a raw override (clamped to clinical bounds, wrapped mod <code>360°</code> for angles). With <code>Preserve Coupling</code>, zeroing a wave presence (<code>P/Q/R/S/T/U</code>) masks dependent durations &amp; amplitudes, while editing <code>HR_bpm</code>/<code>QT_dur</code> updates <code>QTc</code>, territorial ST updates <code>ST_dev_max_abs</code>, and <code>V1/V5</code> amps update ratios &amp; <code>Sokolow_Lyon</code>.
+            </p>
+          </div>
+          <div class="arch-mini-card" id="arch-card-blackbox">
+            <div class="arch-mini-title">Predefined Counterfactuals, Min-Set &amp; Precalc Parity</div>
+            <p class="arch-copy">
+              Clinical presets (e.g., <code>MI</code>, <code>STTC</code>, <code>CD</code>, <code>HYP</code>, <code>AFIB</code>, <code>SBRAD</code>, <code>AMI</code>, <code>CLBBB</code>) seed clinical overrides then run sparse greedy logit ascent (<code>Max Edits</code>: <code>8</code> CBM / <code>24</code> CEM; optional <code>Min-Set only</code> restriction). Both static JS and pure-NumPy <code>precalc</code> match PyTorch within <code>&lt; 10⁻⁴</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05: Training Procedures, Loss Functions & Optimization Protocol -->
+      <section class="card" id="arch-training-section">
+        <div class="section-header">
+          <h2 class="cv-heading">
+            <span class="act-num">05</span> Training Procedures, Loss Functions &amp; Optimization Protocol
+          </h2>
+        </div>
+
+        <div class="arch-svg-wrap" aria-label="Comparison of 2-stage independent vs 2-stage sequential vs 1-stage joint bottleneck vs baseline training schedules">
+          <svg viewBox="0 0 920 262" class="arch-svg" role="img">
+            <defs>
+              <marker id="tr-blue" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0,0 L7,3.5 L0,7 z" fill="#2b5b84" />
+              </marker>
+              <marker id="tr-teal" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0,0 L7,3.5 L0,7 z" fill="#008080" />
+              </marker>
+              <marker id="tr-red" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0,0 L7,3.5 L0,7 z" fill="#b83b2a" />
+              </marker>
+              <marker id="tr-ink" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0,0 L7,3.5 L0,7 z" fill="#444444" />
+              </marker>
+            </defs>
+
+            <!-- Row A: cbm_independent -->
+            <text x="10" y="28" font-size="11" font-weight="700" fill="#008080">2-Stage Independent</text>
+            <text x="10" y="43" font-size="9.5" font-family="JetBrains Mono, monospace" fill="#555555">cbm_independent</text>
+
+            <rect x="160" y="10" width="230" height="44" rx="4" fill="rgba(0,128,128,0.06)" stroke="#008080" />
+            <text x="275" y="27" text-anchor="middle" font-size="10.5" font-weight="700" fill="#008080">Stage 1: Concepts Only (≤ 35 ep)</text>
+            <text x="275" y="43" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#333333">AdamW lr=1e-3→1e-5 · L_concept</text>
+
+            <line x1="390" y1="32" x2="430" y2="32" stroke="#008080" stroke-width="1.5" marker-end="url(#tr-teal)" />
+
+            <rect x="434" y="10" width="186" height="44" rx="4" fill="rgba(184,59,42,0.06)" stroke="#b83b2a" />
+            <text x="527" y="27" text-anchor="middle" font-size="10" font-weight="700" fill="#b83b2a">Restore Best &amp; Freeze</text>
+            <text x="527" y="43" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#333333">Train g on GT · eval g(f(x))</text>
+
+            <line x1="620" y1="32" x2="658" y2="32" stroke="#008080" stroke-width="1.5" marker-end="url(#tr-teal)" />
+
+            <rect x="662" y="10" width="248" height="44" rx="4" fill="#fafafa" stroke="#222222" />
+            <text x="786" y="27" text-anchor="middle" font-size="10.5" font-weight="700" fill="#222222">Stage 2: Linear on GT c (≤ 25 ep)</text>
+            <text x="786" y="43" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#333333">AdamW lr=3e-3→1e-5 · L_task(c_gt)</text>
+
+            <!-- Row B: cbm_sequential -->
+            <text x="10" y="92" font-size="11" font-weight="700" fill="#2b5b84">2-Stage Sequential</text>
+            <text x="10" y="107" font-size="9.5" font-family="JetBrains Mono, monospace" fill="#555555">cbm_sequential</text>
+
+            <rect x="160" y="74" width="230" height="44" rx="4" fill="rgba(43,91,132,0.06)" stroke="#2b5b84" />
+            <text x="275" y="91" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2b5b84">Stage 1: Concepts Only (≤ 35 ep)</text>
+            <text x="275" y="107" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#333333">AdamW lr=1e-3→1e-5 · L_concept</text>
+
+            <line x1="390" y1="96" x2="430" y2="96" stroke="#2b5b84" stroke-width="1.5" marker-end="url(#tr-blue)" />
+
+            <rect x="434" y="74" width="186" height="44" rx="4" fill="rgba(184,59,42,0.06)" stroke="#b83b2a" />
+            <text x="527" y="91" text-anchor="middle" font-size="10" font-weight="700" fill="#b83b2a">Restore Best &amp; Freeze</text>
+            <text x="527" y="107" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#333333">requires_grad=False · .eval()</text>
+
+            <line x1="620" y1="96" x2="658" y2="96" stroke="#2b5b84" stroke-width="1.5" marker-end="url(#tr-blue)" />
+
+            <rect x="662" y="74" width="248" height="44" rx="4" fill="#fafafa" stroke="#222222" />
+            <text x="786" y="91" text-anchor="middle" font-size="10.5" font-weight="700" fill="#222222">Stage 2: Linear TaskHead (≤ 25 ep)</text>
+            <text x="786" y="107" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#333333">AdamW lr=3e-3→1e-5 · L_task(c.detach)</text>
+
+            <!-- Row C: cbm_joint / cem -->
+            <text x="10" y="160" font-size="11" font-weight="700" fill="#b83b2a">1-Stage Joint Bottleneck</text>
+            <text x="10" y="175" font-size="9.5" font-family="JetBrains Mono, monospace" fill="#555555">cbm_joint · cem</text>
+
+            <rect x="160" y="140" width="350" height="48" rx="4" fill="rgba(184,59,42,0.06)" stroke="#b83b2a" />
+            <text x="335" y="158" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b83b2a">End-to-End Bottleneck Loop (≤ 50 ep)</text>
+            <text x="335" y="174" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#222222">L = L_task + λ_c(t)·L_con · RandInt (p=0.25) on mask=1</text>
+
+            <line x1="510" y1="164" x2="548" y2="164" stroke="#b83b2a" stroke-width="1.5" marker-end="url(#tr-red)" />
+
+            <rect x="552" y="140" width="358" height="48" rx="4" fill="#fafafa" stroke="#222222" />
+            <text x="731" y="158" text-anchor="middle" font-size="10.5" font-weight="700" fill="#222222">Cosine Schedules &amp; Early Stopping (patience = 10)</text>
+            <text x="731" y="174" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#444444">λ_c: 1.0 → 0.5  |  lr: 1e-3 → 1e-5  |  select best val_macro_auroc</text>
+
+            <!-- Row D: multitask / blackbox -->
+            <text x="10" y="226" font-size="11" font-weight="700" fill="#444444">1-Stage Baselines</text>
+            <text x="10" y="241" font-size="9.5" font-family="JetBrains Mono, monospace" fill="#555555">multitask · blackbox</text>
+
+            <rect x="160" y="206" width="490" height="44" rx="4" fill="#fafafa" stroke="#d0d0d0" />
+            <text x="405" y="224" text-anchor="middle" font-size="10" font-weight="700" fill="#444444">Direct CNN Latent Optimization (≤ 50 ep · AdamW lr=1e-3→1e-5 · no RandInt)</text>
+            <text x="405" y="240" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#555555">multitask: L_task(MLP(z)) + λ_c(t)·L_con  |  blackbox: L_task(MLP(z)) only</text>
+
+            <line x1="650" y1="228" x2="684" y2="228" stroke="#444444" stroke-width="1.4" marker-end="url(#tr-ink)" />
+
+            <rect x="688" y="206" width="222" height="44" rx="4" fill="#fafafa" stroke="#d0d0d0" />
+            <text x="799" y="224" text-anchor="middle" font-size="10" font-weight="700" fill="#444444">Accuracy Reference</text>
+            <text x="799" y="240" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#555555">Best val_macro_auroc (no bottleneck)</text>
+          </svg>
+        </div>
+
+        <div class="arch-grid-2" style="margin-top:0.75rem">
+          <div class="arch-mini-card" id="train-card-independent">
+            <div class="arch-mini-title">A. 2-Stage Independent (<code>cbm_independent</code>)</div>
+            <p class="arch-copy">
+              Stage 1 optimizes only <code>L_concept</code> on <code>SEResNet1D + ConceptHead</code> (<code>≤ 35</code> epochs, Cosine LR <code>1e-3 → 1e-5</code>, checkpointed on lowest <code>val_concept_loss</code>).
+            </p>
+            <p class="arch-copy">
+              Stage 2 restores &amp; freezes Stage 1 in <code>.eval()</code>, trains linear <code>TaskHead</code> directly on zero-imputed ground-truth normalized concepts <code>b["concepts_norm"]</code> (selected by Fold-9 <code>val_gt_macro_auroc</code>), and composes <code>g(f(x))</code> for threshold tuning and inference.
+            </p>
+          </div>
+
+          <div class="arch-mini-card" id="train-card-sequential">
+            <div class="arch-mini-title">B. 2-Stage Sequential (<code>cbm_sequential</code>)</div>
+            <p class="arch-copy">
+              Shares the exact same Stage-1 <code>L_concept</code> optimization (<code>≤ 35</code> epochs) and encoder freeze in <code>.eval()</code> mode.
+            </p>
+            <p class="arch-copy">
+              Instead of ground-truth concepts, Stage 2 feeds detached predicted concepts <code>c_act.detach()</code> into linear <code>TaskHead</code> for <code>≤ 25</code> epochs (LR <code>3e-3 → 1e-5</code>, selected by <code>val_macro_auroc</code>), eliminating train/test concept distribution shift.
+            </p>
+          </div>
+
+          <div class="arch-mini-card" id="train-card-joint">
+            <div class="arch-mini-title">C. Joint Bottleneck + RandInt (<code>cbm_joint</code>, <code>cem</code>)</div>
+            <p class="arch-copy">
+              Trains encoder, concept heads/embeddings, and linear task heads jointly for <code>≤ 50</code> epochs (AdamW <code>1e-3 → 1e-5</code>) using <code>L = L_task + λ_c(t)·L_concept</code>, cosine-annealing <code>λ_c</code> from <code>1.0 → 0.5</code> so concept learning leads early and task discrimination refines late.
+            </p>
+            <p class="arch-copy">
+              <strong><code>RandInt (p = 0.25)</code>:</strong> During training, each observed concept slot (<code>mask = 1</code>) is randomly clamped to ground truth with probability <code>0.25</code> before linear/CEM mixing so sliders stay causally responsive at test time.
+            </p>
+          </div>
+
+          <div class="arch-mini-card" id="train-card-baseline">
+            <div class="arch-mini-title">D. Shared-Latent Baselines (<code>multitask</code>, <code>blackbox</code>)</div>
+            <p class="arch-copy">
+              Uses the same <code>≤ 50</code>-epoch AdamW cosine schedule and early stopping on <code>val_macro_auroc</code> (patience <code>10</code>), routing <code>z ∈ ℝ⁵¹²</code> directly through a <code>hidden=128</code> GELU MLP <code>TaskHead</code> instead of a concept bottleneck.
+            </p>
+            <p class="arch-copy">
+              <code>multitask</code> co-trains an auxiliary <code>ConceptHead</code> under <code>λ_c: 1.0 → 0.5</code> for shared representation regularization; <code>blackbox</code> drops concept supervision entirely (<code>λ_c = 0</code>) as an unconstrained baseline.
+            </p>
+          </div>
+        </div>
+
+        <div class="arch-grid-3" style="margin-top:0.75rem">
+          <div class="arch-mini-card">
+            <div class="arch-mini-title">Typed Mask-Aware <code>ConceptLoss</code></div>
+            <ul class="arch-list">
+              <li><strong>Presence / Binary:</strong> Soft <code>BCEWithLogits</code> on wave fractions <code>[0, 1]</code> and binary <code>BCEWithLogits</code> on <code>SCP_*</code> flags (masked by <code>mask=1</code>).</li>
+              <li><strong>Continuous:</strong> <code>0.5·GaussianNLL + 0.5·SmoothL1(β=0.5)</code> + <code>1e-3·lv²</code> on <code>train</code>-standardized <code>z</code>-scores (<code>clip_z = 4.0</code>).</li>
+              <li><strong>Frontal Axes (θ):</strong> Periodic <code>e⁻ˡᵛ·(1 − cos Δθ) + ½lv + 1e-3·lv²</code> over unwrapped angles.</li>
+            </ul>
+          </div>
+
+          <div class="arch-mini-card">
+            <div class="arch-mini-title">Imbalance-Capped Multi-Label <code>TaskLoss</code></div>
+            <ul class="arch-list">
+              <li><strong>Capped Pos Weights:</strong> Masked multi-label <code>BCEWithLogitsLoss</code> with per-class <code>pos_weight = clamp(neg / pos, 1.0, 10.0)</code> computed strictly on <code>ptbxl_train</code>.</li>
+              <li><strong>Validation Thresholds:</strong> Per-class optimal F1 thresholds tuned on <code>ptbxl_val</code> (Fold 9) and saved in every checkpoint.</li>
+              <li><strong>Bootstrap Uncertainty:</strong> Epistemic MC-Dropout std + Bernoulli aleatoric variance propagated per condition.</li>
+            </ul>
+          </div>
+
+          <div class="arch-mini-card">
+            <div class="arch-mini-title">PTB-XL Splits, Augmentations &amp; Compute</div>
+            <ul class="arch-list">
+              <li><strong>Zero-Leakage Splits:</strong> Train on PTB-XL folds <code>1–8</code> (<code>16,683</code>), select checkpoints on fold <code>9</code> (<code>2,099</code>), evaluate on fold <code>10</code> (<code>2,103</code>; <code>0_clean = 1,296</code>) + zero-shot OOD (<code>117,857</code>).</li>
+              <li><strong>Amplitude-Safe Aug:</strong> Zero-padded random time shift (<code>±0.25 s</code>) + additive noise (<code>σ = 0.005 mV</code>); zero amplitude rescaling.</li>
+              <li><strong>Precision:</strong> <code>batch_size=128</code>, <code>weight_decay=1e-4</code>, <code>grad_clip=2.0</code>, CUDA <code>BF16</code> AMP, <code>seed=42</code>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3 class="arch-subhead" style="margin-top:0.95rem">Classic CBM Training Procedures (Koh et al., 2020): Independent vs. Sequential vs. Joint</h3>
+        <div class="arch-grid-3" id="cbm-training-procedures" style="margin-top:0.35rem">
+          <div class="arch-mini-card">
+            <div class="arch-mini-title">1. Independent CBM (<code>cbm_independent</code> — Trained Here)</div>
+            <div class="arch-eq">f: x → ĉ  |  g: c_gt → ŷ  (eval g(f(x)))</div>
+            <ul class="arch-list">
+              <li><strong>Separately Trained Heads:</strong> Trains encoder <code>f(x)</code> on ground-truth concepts <code>c_gt</code> and linear predictor <code>g(c)</code> independently on zero-imputed ground-truth <code>c_gt</code>; composes <code>g(f(x))</code> at inference.</li>
+              <li><strong>Zero Leakage, Distribution Mismatch:</strong> Task gradients never touch <code>f</code>, while <code>g</code> is trained on noiseless <code>c_gt</code> instead of noisy Stage-1 predictions <code>ĉ = f(x)</code>.</li>
+              <li><strong>Role Here:</strong> Trained 6th model family (<code>cbm_independent</code>, 9 benchmark runs including <code>500 Hz</code>) directly compared against <code>cbm_sequential</code> and <code>cbm_joint</code> (reusing Stage 1 via <code>--init-stage1-from</code>).</li>
+            </ul>
+          </div>
+
+          <div class="arch-mini-card">
+            <div class="arch-mini-title">2. Sequential CBM (<code>cbm_sequential</code> — Used Here)</div>
+            <div class="arch-eq">S1: min L_concept(ĉ, c_gt) → Freeze → S2: min L_task(g(ĉ.detach()), y)</div>
+            <ul class="arch-list">
+              <li><strong>Predicted-Concept Training:</strong> Freezes <code>f</code> after Stage 1 (in <code>.eval()</code> mode) and fits linear <code>g(ĉ.detach())</code> directly on Stage-1 <em>predicted</em> concepts <code>ĉ</code>.</li>
+              <li><strong>Leakage-Free &amp; Aligned:</strong> Retains strict zero task-gradient isolation like Independent CBM while eliminating train/test concept distribution mismatch and enabling exact Min-Set pruning (<code>60 → 23 / 4</code>).</li>
+            </ul>
+          </div>
+
+          <div class="arch-mini-card">
+            <div class="arch-mini-title">3. Joint CBM (<code>cbm_joint</code> — Used Here)</div>
+            <div class="arch-eq">min L_task(g(ĉ), y) + λ_c(t)·L_concept(ĉ, c_gt)  (RandInt p=0.25)</div>
+            <ul class="arch-list">
+              <li><strong>End-to-End Scalar Coupling:</strong> Optimizes <code>f</code> and <code>g</code> jointly under cosine-annealed <code>λ_c: 1.0 → 0.5</code> so concept predictions adapt directly to condition likelihoods.</li>
+              <li><strong>Accuracy vs. Leakage Trade-Off:</strong> Reaches higher scalar AUROC (<code>0.9263 / 0.9332 @500Hz</code> superdiagnostic) at the cost of concept leakage (<code>Excess Δ</code> up to <code>+0.3213</code> on <code>minimal</code>) as <code>∂L_task/∂z</code> flows through observed <code>ĉ</code>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="table-scroll" style="margin-top:0.75rem">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>CBM Training Procedure</th>
+                <th>Train Input to <code>g(·)</code></th>
+                <th>Test Input to <code>g(·)</code></th>
+                <th><code>∂L_task / ∂f</code></th>
+                <th>Train/Test Concept Shift</th>
+                <th>Role in Benchmark</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Independent CBM (<code>cbm_independent</code>)</strong></td>
+                <td>Ground truth <code>c_gt</code></td>
+                <td>Predicted <code>ĉ = f(x)</code></td>
+                <td>No (separate)</td>
+                <td>Yes (clean <code>c_gt</code> vs. noisy <code>ĉ</code>)</td>
+                <td>Trained 6th family (<code>cbm_independent</code>, 8 runs) &amp; Excess Δ test</td>
+              </tr>
+              <tr>
+                <td><strong>Sequential CBM (<code>cbm_sequential</code>)</strong></td>
+                <td>Detached predicted <code>ĉ.detach()</code></td>
+                <td>Predicted <code>ĉ = f(x)</code></td>
+                <td>No (frozen S2)</td>
+                <td><strong>None</strong> (matched distribution)</td>
+                <td>Strict zero-leakage interpretable model &amp; Min-Set</td>
+              </tr>
+              <tr>
+                <td><strong>Joint CBM (<code>cbm_joint</code>)</strong></td>
+                <td>Predicted <code>ĉ</code> (+ <code>RandInt p=0.25</code>)</td>
+                <td>Predicted <code>ĉ = f(x)</code></td>
+                <td>Yes (end-to-end)</td>
+                <td>None</td>
+                <td>Higher-capacity scalar CBM baseline (higher leakage)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
     <!-- Figure Lightbox Modal -->
     <div id="figure-lightbox" class="figure-lightbox" role="dialog" aria-modal="true" aria-labelledby="figure-lightbox-title" style="display:none">
       <div class="figure-lightbox-backdrop" id="figure-lightbox-backdrop"></div>
@@ -944,7 +1517,7 @@
     <footer class="minimal-footer">
       <div class="minimal-footer-row">
         <span>ECG-Conditions-CBM · PTB-XL (Folds 1–8 / 9 / 10), Zenodo 7610236, Georgia, Chapman-Shaoxing &amp; CODE-15%</span>
-        <span class="meta-label">Calibrated 100 Hz mV · FastAPI + D3 v7 &amp; Static Bundle</span>
+        <span class="meta-label">Calibrated 100 / 500 Hz mV · FastAPI + D3 v7 &amp; Static Bundle</span>
       </div>
     </footer>
   </main>

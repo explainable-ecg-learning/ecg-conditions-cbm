@@ -27,6 +27,7 @@ from sklearn.metrics import roc_auc_score
 
 from src.concepts.extractor import extract_concepts_500hz
 from src.concepts.schema import CANONICAL_SIGNAL_CONCEPTS
+from src.data.repo_bridge import resolve_ecg_dataset_dir
 
 _NAME_TO_IDX = {s.name: i for i, s in enumerate(CANONICAL_SIGNAL_CONCEPTS)}
 
@@ -194,8 +195,9 @@ def run_zenodo_audit(
     n_records: int = 500,
     workers: int = 8,
 ) -> Dict[str, object]:
-    ptb_dir = ecg_data_repo / "ptbxl" / "data"
-    err_csv = ecg_data_repo / "ptbxl" / "quality" / "error_labels.csv"
+    ptb_root = resolve_ecg_dataset_dir(ecg_data_repo, "ptbxl")
+    ptb_dir = ptb_root / "data"
+    err_csv = ptb_root / "quality" / "error_labels.csv"
     seg_zip_path = ptb_dir / "ptbxl_segmentations_8bit.zip"
 
     db = pd.read_csv(ptb_dir / "ptbxl_database.csv", index_col="ecg_id")

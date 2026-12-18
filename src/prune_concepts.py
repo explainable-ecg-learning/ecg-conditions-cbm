@@ -2,7 +2,7 @@
 
 All concept ranking, Group-Lasso path fitting, greedy forward selection, validation
 threshold tuning, and minimum-set (k*) selection run strictly on PTB-XL ``train``
-(folds 1-8) and ``val`` (fold 9) over frozen Stage-1 ``cbm_detached`` concept
+(folds 1-8) and ``val`` (fold 9) over frozen Stage-1 ``cbm_sequential`` concept
 activations. Held-out PTB-XL Fold 10 (``test``) and external OOD cohorts
 (Georgia, Chapman-Shaoxing, CODE-15%) are evaluated strictly after subset selection.
 
@@ -30,12 +30,12 @@ from src.models.losses import compute_pos_weight
 from src.utils import compute_multilabel_metrics, set_seed, tune_multilabel_thresholds
 
 DEFAULT_PRUNE_RUNS: Tuple[str, ...] = (
-    "superdiagnostic_clinical_12lead_cbm_detached",
-    "superdiagnostic_hybrid_cbm_detached",
-    "subdiagnostic_clinical_12lead_cbm_detached",
-    "subdiagnostic_hybrid_cbm_detached",
-    "rhythm_clinical_12lead_cbm_detached",
-    "rhythm_hybrid_cbm_detached",
+    "superdiagnostic_clinical_12lead_cbm_sequential",
+    "superdiagnostic_hybrid_cbm_sequential",
+    "subdiagnostic_clinical_12lead_cbm_sequential",
+    "subdiagnostic_hybrid_cbm_sequential",
+    "rhythm_clinical_12lead_cbm_sequential",
+    "rhythm_hybrid_cbm_sequential",
 )
 
 TOLERANCES: Tuple[float, ...] = (0.005, 0.010, 0.020)
@@ -80,6 +80,36 @@ def _extract_frozen_concepts(
     }
 
 
+def _build_expanded_feature_matrix(
+    c_arr: np.ndarray,
+    angle_set: set[int],
+) -> Tuple[np.ndarray, List[List[int]]]:
+    """Expand angle columns into `(sin θ, cos θ)` and return `(X_exp, col_groups)`."""
+    arr = np.asarray(c_arr, dtype=np.float32)
+    K = arr.shape[1]
+    if not angle_set:
+        return arr, [[k] for k in range(K)]
+    parts: List[np.ndarray] = []
+    groups: List[List[int]] = []
+    col_cursor = 0
+    for k in range(K):
+        col = arr[:, k : k + 1]
+        if k in angle_set:
+            parts.append(np.sin(col))
+            parts.append(np.cos(col))
+            groups.append([col_cursor, col_cursor + 1])
+            col_cursor += 2
+        else:
+            parts.append(col)
+            groups.append([col_cursor])
+            col_cursor += 1
+    return np.concatenate(parts, axis=1).astype(np.float32), groups
+
+
+def _subset_feature_cols(indices: Sequence[int], col_groups: Sequence[Sequence[int]]) -> List[int]:
+    return [c for i in indices for c in col_groups[int(i)]]
+
+
 def fit_linear_subset(
     c_train: torch.Tensor,
     y_train: torch.Tensor,
@@ -91,13 +121,14 @@ def fit_linear_subset(
     lr: float = 0.03,
     weight_decay: float = 1e-4,
     seed: int = 42,
+    col_groups: Optional[Sequence[Sequence[int]]] = None,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, float, np.ndarray]:
     """Train a linear multi-label head strictly on ``train`` for subset ``indices``.
 
-    Returns ``(weight (C, |S|), bias (C,), val_thresholds (C,), val_macro_auroc, val_probs)``.
+    Returns ``(weight (C, |F_S|), bias (C,), val_thresholds (C,), val_macro_auroc, val_probs)``.
     """
     torch.manual_seed(seed)
-    idx_list = [int(i) for i in indices]
+    idx_list = _subset_feature_cols(indices, col_groups) if col_groups is not None else [int(i) for i in indices]
     idx_t = torch.tensor(idx_list, dtype=torch.long, device=c_train.device)
     x_tr = c_train.index_select(1, idx_t)
     x_va = c_val.index_select(1, idx_t)
@@ -139,12 +170,14 @@ def _evaluate_linear_on_splits(
     is_clean_test: np.ndarray,
     class_names: Sequence[str],
     ood_data: Optional[Dict[str, Dict[str, np.ndarray]]] = None,
+    col_groups: Optional[Sequence[Sequence[int]]] = None,
 ) -> Dict[str, object]:
     """Evaluate an already-fitted linear head on val, held-out Fold 10 test, and optional OOD."""
-    idx = list(indices)
+    idx = [int(i) for i in indices]
+    feat_cols = _subset_feature_cols(idx, col_groups) if col_groups is not None else idx
 
     def _prob(c_arr: np.ndarray) -> np.ndarray:
-        logits = c_arr[:, idx] @ w_np.T + b_np[None, :]
+        logits = c_arr[:, feat_cols] @ w_np.T + b_np[None, :]
         return 1.0 / (1.0 + np.exp(-np.clip(logits, -40.0, 40.0)))
 
     p_val = _prob(c_val_np)
@@ -227,24 +260,34 @@ def _score_greedy_candidates_batched(
     lr: float = 0.04,
     weight_decay: float = 1e-4,
     seed: int = 42,
+    col_groups: Optional[Sequence[Sequence[int]]] = None,
 ) -> Tuple[int, float]:
     """Train all M candidate `(base + j)` linear heads in parallel on GPU and pick best on val."""
     torch.manual_seed(seed)
     M = len(candidates)
     C = y_train.shape[1]
-    s_base = len(base_indices)
+    base_cols = _subset_feature_cols(base_indices, col_groups) if col_groups is not None else [int(i) for i in base_indices]
+    s_base = len(base_cols)
     dev = c_train.device
 
-    cand_t = torch.tensor(list(candidates), dtype=torch.long, device=dev)
-    x_cand_tr = c_train.index_select(1, cand_t)  # (N_tr, M)
-    x_cand_va = c_val.index_select(1, cand_t)    # (N_va, M)
+    def _gather_cand_3d(mat: torch.Tensor) -> torch.Tensor:
+        out = torch.zeros(mat.shape[0], M, 2, dtype=mat.dtype, device=dev)
+        for mi, ck in enumerate(candidates):
+            cols = col_groups[int(ck)] if col_groups is not None else [int(ck)]
+            out[:, mi, 0] = mat[:, cols[0]]
+            if len(cols) > 1:
+                out[:, mi, 1] = mat[:, cols[1]]
+        return out
 
-    w_new = nn.Parameter(torch.zeros(M, C, device=dev))
+    x_cand_tr = _gather_cand_3d(c_train)  # (N_tr, M, 2)
+    x_cand_va = _gather_cand_3d(c_val)    # (N_va, M, 2)
+
+    w_new = nn.Parameter(torch.zeros(M, 2, C, device=dev))
     b = nn.Parameter(torch.zeros(M, C, device=dev))
     params: List[torch.Tensor] = [w_new, b]
 
     if s_base > 0:
-        base_t = torch.tensor(list(base_indices), dtype=torch.long, device=dev)
+        base_t = torch.tensor(base_cols, dtype=torch.long, device=dev)
         x_base_tr = c_train.index_select(1, base_t)  # (N_tr, s_base)
         x_base_va = c_val.index_select(1, base_t)    # (N_va, s_base)
         w_base = nn.Parameter(torch.zeros(M, s_base, C, device=dev))
@@ -261,7 +304,7 @@ def _score_greedy_candidates_batched(
 
     for _ in range(n_epochs):
         opt.zero_grad(set_to_none=True)
-        logits = x_cand_tr.unsqueeze(-1) * w_new.unsqueeze(0) + b.unsqueeze(0)  # (N_tr, M, C)
+        logits = torch.einsum("nmd,mdc->nmc", x_cand_tr, w_new) + b.unsqueeze(0)  # (N_tr, M, C)
         if x_base_tr is not None and w_base is not None:
             logits = logits + torch.einsum("ns,msc->nmc", x_base_tr, w_base)
         loss = F.binary_cross_entropy_with_logits(logits, y_exp, pos_weight=pw_exp)
@@ -270,7 +313,7 @@ def _score_greedy_candidates_batched(
         sched.step()
 
     with torch.no_grad():
-        va_logits = x_cand_va.unsqueeze(-1) * w_new.unsqueeze(0) + b.unsqueeze(0)
+        va_logits = torch.einsum("nmd,mdc->nmc", x_cand_va, w_new) + b.unsqueeze(0)
         if x_base_va is not None and w_base is not None:
             va_logits = va_logits + torch.einsum("ns,msc->nmc", x_base_va, w_base)
         va_probs = torch.sigmoid(va_logits).cpu().numpy()  # (N_va, M, C)
@@ -292,14 +335,17 @@ def _group_lasso_subsets(
     n_lambdas: int = 22,
     n_steps: int = 240,
     lr: float = 0.15,
+    col_groups: Optional[Sequence[Sequence[int]]] = None,
 ) -> List[Tuple[float, List[int]]]:
-    """Sweep Group-Lasso column penalties via proximal gradient to produce exact sparse subsets."""
-    K = c_train.shape[1]
+    """Sweep Group-Lasso column-group penalties via proximal gradient to produce exact sparse subsets."""
+    D = c_train.shape[1]
+    groups = list(col_groups) if col_groups is not None else [[k] for k in range(D)]
+    K = len(groups)
     C = y_train.shape[1]
     dev = c_train.device
 
     lambdas = np.geomspace(5e-4, 0.35, n_lambdas)
-    W = torch.zeros(C, K, device=dev, requires_grad=True)
+    W = torch.zeros(C, D, device=dev, requires_grad=True)
     b = torch.zeros(C, device=dev, requires_grad=True)
 
     seen_sets: set[Tuple[int, ...]] = set()
@@ -313,14 +359,22 @@ def _group_lasso_subsets(
             with torch.no_grad():
                 W.data -= lr * W.grad
                 b.data -= lr * b.grad
-                col_norms = torch.norm(W.data, dim=0, keepdim=True)
-                shrink = torch.clamp(1.0 - (lr * float(lam)) / torch.clamp(col_norms, min=1e-12), min=0.0)
-                W.data.mul_(shrink)
+                for g_cols in groups:
+                    if len(g_cols) == 1:
+                        ci = g_cols[0]
+                        gnorm = torch.norm(W.data[:, ci])
+                        shrink = torch.clamp(1.0 - (lr * float(lam)) / torch.clamp(gnorm, min=1e-12), min=0.0)
+                        W.data[:, ci].mul_(shrink)
+                    else:
+                        gslice = W.data[:, g_cols]
+                        gnorm = torch.norm(gslice)
+                        shrink = torch.clamp(1.0 - (lr * float(lam)) / torch.clamp(gnorm, min=1e-12), min=0.0)
+                        W.data[:, g_cols] = gslice * shrink
                 W.grad.zero_()
                 b.grad.zero_()
 
         with torch.no_grad():
-            norms = torch.norm(W.data, dim=0).cpu().numpy()
+            norms = np.array([float(torch.norm(W.data[:, g_cols]).item()) for g_cols in groups])
         active = tuple(int(i) for i in np.where(norms > 1e-4)[0])
         if 1 <= len(active) <= K and active not in seen_sets:
             seen_sets.add(active)
@@ -347,63 +401,77 @@ def prune_concept_arrays(
     device: Optional[torch.device] = None,
     greedy_k_max: int = 30,
     seed: int = 42,
+    angle_indices: Optional[Sequence[int]] = None,
 ) -> Dict[str, object]:
     """Run all 4 pruning strategies strictly on ``train``+``val`` and evaluate held-out splits."""
     set_seed(seed)
     dev = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
     K = len(concept_names)
+    angle_set = {int(i) for i in (angle_indices or ())}
 
-    c_tr = torch.from_numpy(c_train_np.astype(np.float32)).to(dev)
+    c_tr_exp, col_groups = _build_expanded_feature_matrix(c_train_np, angle_set)
+    c_va_exp, _ = _build_expanded_feature_matrix(c_val_np, angle_set)
+    c_te_exp, _ = _build_expanded_feature_matrix(c_test_np, angle_set)
+    ood_exp: Optional[Dict[str, Dict[str, np.ndarray]]] = None
+    if ood_data is not None:
+        ood_exp = {}
+        for cohort, arrs in ood_data.items():
+            o_c_exp, _ = _build_expanded_feature_matrix(arrs["c_act"], angle_set)
+            ood_exp[cohort] = {**arrs, "c_act": o_c_exp}
+
+    c_tr = torch.from_numpy(c_tr_exp).to(dev)
     y_tr = torch.from_numpy(y_train_np.astype(np.float32)).to(dev)
-    c_va = torch.from_numpy(c_val_np.astype(np.float32)).to(dev)
+    c_va = torch.from_numpy(c_va_exp).to(dev)
     pw = compute_pos_weight(y_train_np, min_weight=1.0, max_weight=10.0).to(dev)
 
     # Full-K refit baseline (using exact same optimizer & thresholds for apples-to-apples pruning curves)
     all_idx = list(range(K))
     w_refit_full, b_refit_full, thr_refit_full, _, _ = fit_linear_subset(
-        c_tr, y_tr, c_va, y_val_np, pw, all_idx, seed=seed
+        c_tr, y_tr, c_va, y_val_np, pw, all_idx, seed=seed, col_groups=col_groups
     )
     full_refit_entry = _evaluate_linear_on_splits(
         w_refit_full,
         b_refit_full,
         thr_refit_full,
         all_idx,
-        c_val_np,
+        c_va_exp,
         y_val_np,
-        c_test_np,
+        c_te_exp,
         y_test_np,
         is_clean_test,
         class_names,
-        ood_data=ood_data,
+        ood_data=ood_exp,
+        col_groups=col_groups,
     )
 
     # Original checkpoint reference (or fallback to full refit)
-    if w_full is not None and b_full is not None:
+    if w_full is not None and b_full is not None and w_full.shape[1] == c_va_exp.shape[1]:
         thr_orig = (
             np.asarray(val_thresholds_full, dtype=np.float32)
             if val_thresholds_full is not None
-            else np.asarray(tune_multilabel_thresholds(y_val_np, 1.0 / (1.0 + np.exp(-np.clip(c_val_np @ w_full.T + b_full[None, :], -40.0, 40.0)))), dtype=np.float32)
+            else np.asarray(tune_multilabel_thresholds(y_val_np, 1.0 / (1.0 + np.exp(-np.clip(c_va_exp @ w_full.T + b_full[None, :], -40.0, 40.0)))), dtype=np.float32)
         )
         orig_entry = _evaluate_linear_on_splits(
             w_full,
             b_full,
             thr_orig,
             all_idx,
-            c_val_np,
+            c_va_exp,
             y_val_np,
-            c_test_np,
+            c_te_exp,
             y_test_np,
             is_clean_test,
             class_names,
-            ood_data=ood_data,
+            ood_data=ood_exp,
+            col_groups=col_groups,
         )
-        rank_weights = np.linalg.norm(w_full, axis=0)
+        rank_weights = np.array([float(np.linalg.norm(w_full[:, g])) for g in col_groups])
     else:
         w_full = w_refit_full
         b_full = b_refit_full
         thr_orig = thr_refit_full
         orig_entry = dict(full_refit_entry)
-        rank_weights = np.linalg.norm(w_refit_full, axis=0)
+        rank_weights = np.array([float(np.linalg.norm(w_refit_full[:, g])) for g in col_groups])
 
     # 1. Rank-by-weight grid (no_refit_weight & weight_refit)
     rank_order = [int(i) for i in np.argsort(-rank_weights)]
@@ -413,42 +481,44 @@ def prune_concept_arrays(
     weight_refit_curve: List[Dict[str, object]] = []
     for k in k_grid:
         sub_idx = rank_order[:k]
+        sub_cols = _subset_feature_cols(sub_idx, col_groups)
         # Zero-mask pruned columns on original head
         no_refit_pt = _evaluate_linear_on_splits(
-            w_full[:, sub_idx],
+            w_full[:, sub_cols],
             b_full,
             thr_orig,
             sub_idx,
-            c_val_np,
+            c_va_exp,
             y_val_np,
-            c_test_np,
+            c_te_exp,
             y_test_np,
             is_clean_test,
             class_names,
             ood_data=None,
+            col_groups=col_groups,
         )
         no_refit_curve.append(no_refit_pt)
 
         if k == K:
             weight_refit_curve.append(dict(full_refit_entry))
         else:
-            wk, bk, thk, _, _ = fit_linear_subset(c_tr, y_tr, c_va, y_val_np, pw, sub_idx, seed=seed)
+            wk, bk, thk, _, _ = fit_linear_subset(c_tr, y_tr, c_va, y_val_np, pw, sub_idx, seed=seed, col_groups=col_groups)
             weight_refit_curve.append(
                 _evaluate_linear_on_splits(
-                    wk, bk, thk, sub_idx, c_val_np, y_val_np, c_test_np, y_test_np, is_clean_test, class_names, ood_data=None
+                    wk, bk, thk, sub_idx, c_va_exp, y_val_np, c_te_exp, y_test_np, is_clean_test, class_names, ood_data=None, col_groups=col_groups
                 )
             )
 
     # 2. Group-Lasso path
-    gl_raw = _group_lasso_subsets(c_tr, y_tr, pw)
+    gl_raw = _group_lasso_subsets(c_tr, y_tr, pw, col_groups=col_groups)
     gl_curve: List[Dict[str, object]] = []
     for lam, sub_idx in gl_raw:
         if len(sub_idx) == K:
             pt = dict(full_refit_entry)
         else:
-            wk, bk, thk, _, _ = fit_linear_subset(c_tr, y_tr, c_va, y_val_np, pw, sub_idx, seed=seed)
+            wk, bk, thk, _, _ = fit_linear_subset(c_tr, y_tr, c_va, y_val_np, pw, sub_idx, seed=seed, col_groups=col_groups)
             pt = _evaluate_linear_on_splits(
-                wk, bk, thk, sub_idx, c_val_np, y_val_np, c_test_np, y_test_np, is_clean_test, class_names, ood_data=None
+                wk, bk, thk, sub_idx, c_va_exp, y_val_np, c_te_exp, y_test_np, is_clean_test, class_names, ood_data=None, col_groups=col_groups
             )
         pt["lambda"] = lam
         gl_curve.append(pt)
@@ -476,13 +546,13 @@ def prune_concept_arrays(
 
     for step in range(1, max_steps + 1):
         best_next, _ = _score_greedy_candidates_batched(
-            c_tr_fit, y_tr_fit, c_tr_sel, y_tr_sel_np, pw_fit, selected, remaining, seed=seed
+            c_tr_fit, y_tr_fit, c_tr_sel, y_tr_sel_np, pw_fit, selected, remaining, seed=seed, col_groups=col_groups
         )
         selected.append(best_next)
         remaining.remove(best_next)
-        wk, bk, thk, _, _ = fit_linear_subset(c_tr, y_tr, c_va, y_val_np, pw, selected, seed=seed)
+        wk, bk, thk, _, _ = fit_linear_subset(c_tr, y_tr, c_va, y_val_np, pw, selected, seed=seed, col_groups=col_groups)
         pt = _evaluate_linear_on_splits(
-            wk, bk, thk, selected, c_val_np, y_val_np, c_test_np, y_test_np, is_clean_test, class_names, ood_data=None
+            wk, bk, thk, selected, c_va_exp, y_val_np, c_te_exp, y_test_np, is_clean_test, class_names, ood_data=None, col_groups=col_groups
         )
         greedy_curve.append(pt)
 
@@ -534,11 +604,11 @@ def prune_concept_arrays(
                 best_overall = dict(entry)
 
         # Re-evaluate the winning minimum set (and greedy_forward at tol) with full OOD if provided
-        if best_overall is not None and ood_data:
+        if best_overall is not None and ood_exp:
             b_idx = best_overall["indices"]  # type: ignore[assignment]
-            wb, bb, thb, _, _ = fit_linear_subset(c_tr, y_tr, c_va, y_val_np, pw, b_idx, seed=seed)
+            wb, bb, thb, _, _ = fit_linear_subset(c_tr, y_tr, c_va, y_val_np, pw, b_idx, seed=seed, col_groups=col_groups)
             b_eval = _evaluate_linear_on_splits(
-                wb, bb, thb, b_idx, c_val_np, y_val_np, c_test_np, y_test_np, is_clean_test, class_names, ood_data=ood_data
+                wb, bb, thb, b_idx, c_va_exp, y_val_np, c_te_exp, y_test_np, is_clean_test, class_names, ood_data=ood_exp, col_groups=col_groups
             )
             best_overall["ood"] = b_eval.get("ood")
 
@@ -581,7 +651,7 @@ def prune_run(
     """Load frozen Stage-1 features for ``run_dir`` and run zero-leakage concept pruning."""
     dev = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model, cfg, _, class_names, val_thr = load_checkpoint_model(run_dir, dev)
-    if model.model_type not in {"cbm_detached", "cbm_joint"} or model.schema is None:
+    if model.model_type not in {"cbm_independent", "cbm_sequential", "cbm_joint"} or model.schema is None:
         raise ValueError(f"Concept pruning expects a linear CBM run, got model_type='{model.model_type}'")
 
     norm_canon = _load_canonical_normalizer(cache_dir)
@@ -636,6 +706,7 @@ def prune_run(
         device=dev,
         greedy_k_max=greedy_k_max,
         seed=seed,
+        angle_indices=schema.angle_indices,
     )
     res["run_name"] = run_dir.name
     res["task"] = task
@@ -656,7 +727,7 @@ def write_pruning_summary(results: List[Dict[str, object]], out_dir: Path) -> Tu
     lines: List[str] = [
         "# Zero-Leakage Concept Pruning & Minimum Concept Set Discovery",
         "",
-        "Selection uses strictly PTB-XL `train` (folds 1–8) and `val` (fold 9) over frozen Stage-1 `cbm_detached` concepts; Fold 10 (`test`) and `117,857` OOD records are evaluated strictly post-selection.",
+        "Selection uses strictly PTB-XL `train` (folds 1–8) and `val` (fold 9) over frozen Stage-1 `cbm_sequential` concepts; Fold 10 (`test`) and `117,857` OOD records are evaluated strictly post-selection.",
         "",
         "## 1. Minimum Concept Sets (`Δ ≤ 0.010` and `Δ ≤ 0.020` on `val` Macro AUROC)",
         "",
@@ -713,7 +784,7 @@ def main() -> None:
     else:
         targets = [args.runs_dir / name for name in DEFAULT_PRUNE_RUNS if (args.runs_dir / name / "best_model.pt").exists()]
         if not targets:
-            raise FileNotFoundError(f"No cbm_detached runs found under {args.runs_dir}")
+            raise FileNotFoundError(f"No cbm_sequential runs found under {args.runs_dir}")
 
     results: List[Dict[str, object]] = []
     for rdir in targets:

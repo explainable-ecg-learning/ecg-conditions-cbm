@@ -100,6 +100,7 @@ class ConditionCBMLoss(nn.Module):
         concept_logvar: torch.Tensor,
         targets_norm: torch.Tensor,
         concept_mask: torch.Tensor,
+        angle_vec: Optional[torch.Tensor] = None,
     ) -> torch.Tensor:
         """Compute masked typed concept loss across presence, binary, continuous, and angular concepts."""
         if self.schema is None:
@@ -144,7 +145,23 @@ class ConditionCBMLoss(nn.Module):
 
         masked = losses * msk
         denom = torch.clamp(msk.sum(), min=1.0)
-        return masked.sum() / denom
+        total = masked.sum() / denom
+
+        # Mild neutral prior on unobserved continuous slots so missingness does not drift unboundedly
+        if self.is_continuous.any():
+            c = self.is_continuous
+            unobs = 1.0 - msk[:, c]
+            if float(unobs.sum().item()) > 0.5:
+                prior_pen = 0.05 * ((c_act[:, c] ** 2) * unobs).sum() / torch.clamp(unobs.sum(), min=1.0)
+                total = total + prior_pen
+
+        # Keep unconstrained (sin, cos) angle vectors near the unit circle for numerical stability
+        if angle_vec is not None and self.is_angle.any():
+            norm_sq = (angle_vec.float() ** 2).sum(dim=-1)
+            unit_reg = 1e-3 * ((norm_sq - 1.0) ** 2).mean()
+            total = total + unit_reg
+
+        return total
 
     def compute_task_loss(
         self,
@@ -200,6 +217,7 @@ class ConditionCBMLoss(nn.Module):
                 out["concept_logvar"],
                 concepts_norm,
                 concept_mask,
+                angle_vec=out.get("angle_vec"),
             )
             total = total + float(lambda_concept) * c_loss
             parts["concept_loss"] = float(c_loss.detach().item())

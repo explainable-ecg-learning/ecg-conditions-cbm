@@ -123,8 +123,17 @@ const CLINICAL_4X3_LAYOUT = [
   ["III", "AVF", "V3", "V6"],
 ];
 
+const DEFAULT_COLLAPSED_GROUPS = new Set([
+  "1_wave_presence",
+  "1_interval_presence",
+  "2_wave_durations",
+  "4_lead2_u_amps",
+  "7_rhythm_hrv",
+  "11_rhythm_voltage",
+]);
+
 const state = {
-  activeTab: "workspace",
+  activeTab: "overview",
   datasets: [],
   models: [],
   bestModels: [],
@@ -157,9 +166,10 @@ const state = {
   conceptMinSetFilter: "ALL", // "ALL" | "delta_0_010" | "delta_0_020"
   appliedRaw: null,   // { conceptName: number }
   appliedMask: null,  // { conceptName: number }
-  collapsedGroups: new Set(),
+  collapsedGroups: new Set(DEFAULT_COLLAPSED_GROUPS),
 
   benchmarks: null,
+  benchSrFilter: "ALL",
   benchTaskFilter: "ALL",
   benchConceptSetFilter: "ALL",
   benchRunName: "",
@@ -365,9 +375,23 @@ function applyCouplingJS(valuesRaw, mask, overridesRaw, specs, preserveCoupling 
 
 function buildHeadInputJS(model, cUsed, predEntry) {
   const head = model.head || {};
-  if (head.kind === "linear") return cUsed;
+  const specs = model.schema_specs || [];
+  if (head.kind === "linear") {
+    const nAngles = specs.filter(s => s.kind === "angle_deg").length;
+    const expW = head.task_w?.[0]?.length ?? specs.length;
+    if (nAngles === 0 || expW === specs.length) return cUsed;
+    const expanded = [];
+    for (let k = 0; k < specs.length; k++) {
+      const val = cUsed[k] ?? 0.0;
+      if (specs[k].kind === "angle_deg") {
+        expanded.push(Math.sin(val), Math.cos(val));
+      } else {
+        expanded.push(val);
+      }
+    }
+    return expanded;
+  }
   if (head.kind === "cem_linear") {
-    const specs = model.schema_specs || [];
     const K = specs.length;
     const E = head.emb_size || 16;
     const cPos = predEntry.c_pos;
@@ -377,16 +401,19 @@ function buildHeadInputJS(model, cUsed, predEntry) {
 
     const eFlat = new Array(K * E);
     for (let k = 0; k < K; k++) {
-      const isProb = isProbKind(specs[k].kind);
+      const kindK = specs[k].kind;
+      const isProb = isProbKind(kindK);
+      const isAngle = kindK === "angle_deg";
       const ck = cUsed[k];
-      const gate = isProb ? ck : sigmoid(ck);
+      const gate = isProb ? ck : (isAngle ? 0.5 * (1.0 + Math.cos(ck)) : sigmoid(ck));
+      const linScale = isProb ? 0.0 : (isAngle ? Math.sin(ck) : ck);
       const posK = cPos[k];
       const negK = cNeg[k];
       const wcK = wCont ? wCont[k] : null;
       const base = k * E;
       for (let e = 0; e < E; e++) {
         let val = gate * posK[e] + (1.0 - gate) * negK[e];
-        if (!isProb && wcK) val += ck * wcK[e];
+        if (!isProb && wcK) val += linScale * wcK[e];
         eFlat[base + e] = val;
       }
     }
@@ -443,16 +470,40 @@ function computeConceptWeightsJS(model, cAct, predEntry) {
   if (!head.task_w || head.kind === "non_bottleneck") return weightsMat;
 
   if (head.kind === "linear") {
-    for (let k = 0; k < K; k++) {
-      weightsMat[k] = head.task_w.map(row => row[k]);
+    const nAngles = specs.filter(s => s.kind === "angle_deg").length;
+    const expW = head.task_w[0]?.length ?? K;
+    if (expW === K) {
+      for (let k = 0; k < K; k++) {
+        weightsMat[k] = head.task_w.map(row => row[k]);
+      }
+    } else if (expW === K + nAngles) {
+      let colIdx = 0;
+      for (let k = 0; k < K; k++) {
+        if (specs[k].kind === "angle_deg") {
+          const ck = cAct[k] ?? 0.0;
+          const cosC = Math.cos(ck);
+          const sinC = Math.sin(ck);
+          const cSin = colIdx;
+          const cCos = colIdx + 1;
+          weightsMat[k] = head.task_w.map(row => row[cSin] * cosC - row[cCos] * sinC);
+          colIdx += 2;
+        } else {
+          const ciCol = colIdx;
+          weightsMat[k] = head.task_w.map(row => row[ciCol]);
+          colIdx += 1;
+        }
+      }
     }
   } else if (head.kind === "cem_linear" && predEntry.c_pos && predEntry.c_neg) {
     const E = head.emb_size || 16;
     for (let k = 0; k < K; k++) {
-      const isProb = isProbKind(specs[k].kind);
+      const kindK = specs[k].kind;
+      const isProb = isProbKind(kindK);
+      const isAngle = kindK === "angle_deg";
       const ck = cAct[k];
-      const gate = isProb ? ck : sigmoid(ck);
-      const dgate = isProb ? 1.0 : gate * (1.0 - gate);
+      const gate = isProb ? ck : (isAngle ? 0.5 * (1.0 + Math.cos(ck)) : sigmoid(ck));
+      const dgate = isProb ? 1.0 : (isAngle ? -0.5 * Math.sin(ck) : gate * (1.0 - gate));
+      const dlin = isProb ? 0.0 : (isAngle ? Math.cos(ck) : 1.0);
       const posK = predEntry.c_pos[k];
       const negK = predEntry.c_neg[k];
       const wcK = head.w_cont ? head.w_cont[k] : null;
@@ -460,7 +511,7 @@ function computeConceptWeightsJS(model, cAct, predEntry) {
 
       const deDc = new Array(E);
       for (let e = 0; e < E; e++) {
-        deDc[e] = dgate * (posK[e] - negK[e]) + (!isProb && wcK ? wcK[e] : 0.0);
+        deDc[e] = dgate * (posK[e] - negK[e]) + (!isProb && wcK ? dlin * wcK[e] : 0.0);
       }
 
       const rowW = new Array(C);
@@ -609,6 +660,7 @@ async function staticGet(path) {
         concept_set: m.concept_set,
         model_type: m.model_type,
         task: m.task,
+        input_sr: m.input_sr || 100,
         num_classes: m.num_classes,
         class_names: m.class_names,
       })),
@@ -778,6 +830,7 @@ function buildStaticInferPayload(bundle, rec, model, cUsed, isBaseline, appliedR
     model_type: model.model_type,
     concept_set: model.concept_set,
     task: model.task,
+    input_sr: model.input_sr || 100,
     num_classes: classNames.length,
     class_names: classNames,
     conditions,
@@ -1037,6 +1090,14 @@ async function staticPost(path, body) {
       const zMag = isCem ? 3.2 : 3.0;
       const maxSteps = clamp(Number(body.max_concepts ?? 8), 1, 24);
       const wRow = head.task_w?.[ci] || [];
+      const nAngles = specs.filter(s => s.kind === "angle_deg").length;
+      const hasLinAngles = !isCem && nAngles > 0 && wRow.length === (specs.length + nAngles);
+      const linColOfK = [];
+      let colCursor = 0;
+      specs.forEach(s => {
+        linColOfK.push(colCursor);
+        colCursor += (hasLinAngles && s.kind === "angle_deg") ? 2 : 1;
+      });
 
       for (let step = 0; step < maxSteps; step++) {
         if ((sign > 0 && cur.prob >= goal) || (sign < 0 && cur.prob <= goal)) break;
@@ -1053,7 +1114,11 @@ async function staticPost(path, body) {
           if (isProbKind(spec.kind)) {
             cands = [[0.0, 0.0], [1.0, 1.0]];
           } else if (spec.kind === "angle_deg") {
-            cands = [[-135.0, -135.0 * (Math.PI / 180.0)], [135.0, 135.0 * (Math.PI / 180.0)]];
+            cands = [
+              [-135.0, -135.0 * (Math.PI / 180.0)],
+              [0.0, 0.0],
+              [135.0, 135.0 * (Math.PI / 180.0)],
+            ];
           } else {
             const mu = norm.mean[k] ?? 0.0;
             const sd = Math.max(norm.std[k] ?? 1.0, 1e-6);
@@ -1072,11 +1137,13 @@ async function staticPost(path, body) {
             const wContK = head.w_cont ? head.w_cont[k] : null;
             const baseOff = k * E;
             const prob = isProbKind(spec.kind);
+            const isAngle = spec.kind === "angle_deg";
             const embVal = valN => {
-              const gate = prob ? valN : sigmoid(valN);
+              const gate = prob ? valN : (isAngle ? 0.5 * (1.0 + Math.cos(valN)) : sigmoid(valN));
+              const linScale = prob ? 0.0 : (isAngle ? Math.sin(valN) : valN);
               const res = new Array(E);
               for (let e = 0; e < E; e++) {
-                res[e] = gate * cPosK[e] + (1.0 - gate) * cNegK[e] + (!prob && wContK ? valN * wContK[e] : 0.0);
+                res[e] = gate * cPosK[e] + (1.0 - gate) * cNegK[e] + (!prob && wContK ? linScale * wContK[e] : 0.0);
               }
               return res;
             };
@@ -1088,8 +1155,19 @@ async function staticPost(path, body) {
               const gain = sign * gSum;
               if (gain > bestGain) { bestGain = gain; bestName = spec.name; bestRaw = candR; }
             }
+          } else if (hasLinAngles && spec.kind === "angle_deg") {
+            const colK = linColOfK[k];
+            const wSin = wRow[colK] || 0.0;
+            const wCos = wRow[colK + 1] || 0.0;
+            const curS = Math.sin(curCk);
+            const curC = Math.cos(curCk);
+            for (const [candR, candN] of cands) {
+              const gain = sign * (wSin * (Math.sin(candN) - curS) + wCos * (Math.cos(candN) - curC));
+              if (gain > bestGain) { bestGain = gain; bestName = spec.name; bestRaw = candR; }
+            }
           } else {
-            const wk = wRow[k] || 0.0;
+            const colK = linColOfK[k];
+            const wk = wRow[colK] || 0.0;
             for (const [candR, candN] of cands) {
               const gain = sign * wk * (candN - curCk);
               if (gain > bestGain) { bestGain = gain; bestName = spec.name; bestRaw = candR; }
@@ -1169,6 +1247,12 @@ async function staticPost(path, body) {
 async function init() {
   setupTabs();
   setupEventListeners();
+  const reqTab = URL_PARAMS.get("tab");
+  if (reqTab && ["overview", "workspace", "pruning", "benchmarks", "architecture"].includes(reqTab)) {
+    switchTab(reqTab);
+  } else {
+    switchTab("overview");
+  }
 
   try {
     const [dsData, healthData] = await Promise.all([
@@ -1200,6 +1284,7 @@ async function init() {
     populateConditionFilter();
     populateModelSelect();
     renderBestModelsBar();
+    syncArchitectureActionButtons();
 
     await loadRecordsPage();
     if (state.recordsPage.length > 0) {
@@ -1214,28 +1299,52 @@ async function init() {
   }
 }
 
+function switchTab(target, archFamily = null, scrollTargetId = null) {
+  state.activeTab = target;
+  document.querySelectorAll(".nav-tab").forEach(b => {
+    const active = b.dataset.tab === target;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", String(active));
+  });
+  const ov = document.getElementById("tab-overview");
+  const ws = document.getElementById("tab-workspace");
+  const pr = document.getElementById("tab-pruning");
+  const bn = document.getElementById("tab-benchmarks");
+  const ar = document.getElementById("tab-architecture");
+  if (ov) ov.style.display = target === "overview" ? "" : "none";
+  if (ws) ws.style.display = target === "workspace" ? "" : "none";
+  if (pr) pr.style.display = target === "pruning" ? "" : "none";
+  if (bn) bn.style.display = target === "benchmarks" ? "" : "none";
+  if (ar) ar.style.display = target === "architecture" ? "" : "none";
+
+  if (target === "overview") {
+    renderOverviewSummary(state.benchmarks);
+  } else if (target === "pruning" && state.benchmarks) {
+    renderPruningTab();
+  } else if (target === "benchmarks" && state.benchmarks) {
+    renderBenchmarksTab();
+  } else if (target === "architecture") {
+    const curModel = state.models.find(m => m.run_name === state.runName);
+    const fam = archFamily || curModel?.model_type || "";
+    syncArchitectureActionButtons();
+    highlightArchCard(fam, Boolean(archFamily));
+  } else if (target === "workspace" && state.currentRecord) {
+    renderEcgViewer();
+    renderPredictionCard();
+    renderConceptsPanel();
+  }
+
+  if (scrollTargetId) {
+    setTimeout(() => {
+      document.getElementById(scrollTargetId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  }
+}
+
 function setupTabs() {
   document.querySelectorAll(".nav-tab").forEach(btn => {
     btn.addEventListener("click", () => {
-      const target = btn.dataset.tab;
-      state.activeTab = target;
-      document.querySelectorAll(".nav-tab").forEach(b => {
-        const active = b.dataset.tab === target;
-        b.classList.toggle("active", active);
-        b.setAttribute("aria-selected", String(active));
-      });
-      document.getElementById("tab-workspace").style.display = target === "workspace" ? "" : "none";
-      document.getElementById("tab-pruning").style.display = target === "pruning" ? "" : "none";
-      document.getElementById("tab-benchmarks").style.display = target === "benchmarks" ? "" : "none";
-      if (target === "pruning" && state.benchmarks) {
-        renderPruningTab();
-      } else if (target === "benchmarks" && state.benchmarks) {
-        renderBenchmarksTab();
-      } else if (target === "workspace" && state.currentRecord) {
-        renderEcgViewer();
-        renderPredictionCard();
-        renderConceptsPanel();
-      }
+      switchTab(btn.dataset.tab);
     });
   });
 }
@@ -1322,7 +1431,9 @@ function populateModelSelect() {
     bySet.get(cs).forEach(m => {
       const tags = bestTagsByRun.get(m.run_name);
       const star = tags && tags.length ? `  ★ ${tags[0]}` : "";
-      const label = `${m.run_name}  [${m.model_type}]${star}`;
+      const sr = m.input_sr || 100;
+      const srTag = sr === 500 ? " · 500 Hz" : "";
+      const label = `${m.run_name}  [${m.model_type}${srTag}]${star}`;
       grp.appendChild(new Option(label, m.run_name));
     });
     sel.appendChild(grp);
@@ -1335,7 +1446,8 @@ function populateModelSelect() {
     const preferred =
       (taskBest && list.find(m => m.run_name === taskBest.run_name)) ||
       list.find(m => m.model_type === "cem") ||
-      list.find(m => m.model_type === "cbm_detached") ||
+      list.find(m => m.model_type === "cbm_sequential") ||
+      list.find(m => m.model_type === "cbm_independent") ||
       list[0];
     if (preferred) state.runName = preferred.run_name;
   }
@@ -1348,7 +1460,7 @@ function populateModelSelect() {
 
 function _modelToneClass(modelType, prefix) {
   if (modelType === "cem") return `${prefix}--cem`;
-  if (modelType === "cbm_detached" || modelType === "cbm_joint") return `${prefix}--cbm`;
+  if (modelType === "cbm_sequential" || modelType === "cbm_independent" || modelType === "cbm_joint") return `${prefix}--cbm`;
   return `${prefix}--bb`;
 }
 
@@ -1431,142 +1543,154 @@ function renderBestModelsBar() {
   });
 }
 
-const ARCH_DESCRIPTIONS = {
-  cbm_detached: {
-    badge: "CBM · 2-Stage Detached",
+const ARCH_FAMILY_META = {
+  cbm_independent: {
+    label: "2-Stage Independent CBM (GT Stage 2)",
     tone: "cbm",
-    family: "cbm",
-    steps: [
-      "ECG (12×1000 mV)",
-      "SEResNet1D z ∈ ℝ⁵¹²",
-      "Concept Head ĉ ∈ ℝᴷ (detached)",
-      "Linear Wĉ + b → σ(logits)",
-    ],
+    trainGroup: "independent",
+    trainBadge: "2-Stage Independent: 35 ep Concept → Freeze .eval() → 25 ep Linear on GT c",
+    flow: (k, task, nc) => `100 Hz mV → SEResNet1D (512d) → ConceptHead (${k}) || Stage 2 trains TaskHead on GT c_gt → eval g(f(x)) (${task}, ${nc} cls)`,
+    summary: "Classic Koh et al. (2020) Independent CBM: Stage 1 trains concepts only; Stage 2 trains linear TaskHead on ground-truth zero-imputed concepts (mask==1) and composes g(f(x)) at test time.",
+  },
+  cbm_sequential: {
+    label: "2-Stage Sequential CBM",
+    tone: "cbm",
+    trainGroup: "sequential",
+    trainBadge: "2-Stage: 35 ep Concept → Freeze .eval() → 25 ep Linear",
+    flow: (k, task, nc) => `100 Hz mV → SEResNet1D (512d) → ConceptHead (${k}) → .detach() → Linear TaskHead (${task}, ${nc} cls)`,
+    summary: "Strict bottleneck: Stage 1 trains concepts only (val_concept_loss); Stage 2 freezes the encoder in .eval() and fits linear weights on detached c_act (zero task leakage, Min-Set pruning, clean counterfactuals).",
   },
   cbm_joint: {
-    badge: "CBM · End-to-End Joint",
+    label: "Joint End-to-End CBM",
     tone: "cbm",
-    family: "cbm",
-    steps: [
-      "ECG (12×1000 mV)",
-      "SEResNet1D z ∈ ℝ⁵¹²",
-      "Concept Head ĉ ∈ ℝᴷ (joint grad)",
-      "Linear Wĉ + b → σ(logits)",
-    ],
+    trainGroup: "joint",
+    trainBadge: "1-Stage Joint: 50 ep · λ_c 1.0→0.5 · RandInt 0.25",
+    flow: (k, task, nc) => `100 Hz mV → SEResNet1D (512d) → ConceptHead (${k}, RandInt p=0.25) → Linear TaskHead (${task}, ${nc} cls)`,
+    summary: "End-to-end scalar bottleneck: jointly minimizes L_task + λ_c(t)·L_concept with RandInt (p=0.25); higher task AUROC than sequential, but task gradients can smuggle cues via concept residuals.",
   },
   cem: {
-    badge: "CEM · Continuous Concept Embeddings",
+    label: "Continuous CEM (Pareto Best)",
     tone: "cem",
-    family: "cem",
-    steps: [
-      "ECG (12×1000 mV)",
-      "SEResNet1D z ∈ ℝ⁵¹²",
-      "ĉ_k + Polarity (c_k⁺, c_k⁻ ∈ ℝ¹⁶)",
-      "Mix e_k ∈ ℝ¹⁶ (+ ĉ_k w_cont)",
-      "Linear W[e₁;…;e_K] + b → σ(logits)",
-    ],
+    trainGroup: "joint",
+    trainBadge: "1-Stage Joint: 50 ep · λ_c 1.0→0.5 · RandInt 0.25",
+    flow: (k, task, nc) => `100 Hz mV → SEResNet1D → c_act (${k}) + (c⁺, c⁻) ∈ ℝ^(${k}×16) + c·w_cont → Linear TaskHead (${task}, ${nc} cls)`,
+    summary: "Trained end-to-end with RandInt (p=0.25) and cosine λ_c (1.0→0.5); mixes waveform embeddings (c⁺, c⁻) + continuous skip w_cont, matching black-box accuracy across all 3 tasks at Excess Δ ≈ 0.",
   },
   multitask: {
-    badge: "Multi-Task (Aux Concept Head)",
-    tone: "neutral",
-    family: "baselines",
-    steps: [
-      "ECG (12×1000 mV)",
-      "SEResNet1D z ∈ ℝ⁵¹²",
-      "MLP(z) → σ(logits) [Aux Concept Head]",
-    ],
+    label: "Multitask CNN + Aux Concepts",
+    tone: "bb",
+    trainGroup: "baseline",
+    trainBadge: "1-Stage Baseline: 50 ep · L_task(MLP z) + λ_c·L_con",
+    flow: (k, task, nc) => `100 Hz mV → SEResNet1D (512d) → [MLP TaskHead (${task}, ${nc} cls) | Aux ConceptHead (${k})]`,
+    summary: "Co-trains an auxiliary ConceptHead under cosine λ_c (1.0→0.5) on the shared 512-d latent while an MLP TaskHead reads z directly — strong accuracy/OOD baseline, not causally intervenable.",
   },
   blackbox: {
-    badge: "Black-Box Baseline",
-    tone: "neutral",
-    family: "baselines",
-    steps: [
-      "ECG (12×1000 mV)",
-      "SEResNet1D z ∈ ℝ⁵¹²",
-      "MLP(z) → σ(logits)",
-    ],
+    label: "Unconstrained Black-Box CNN",
+    tone: "bb",
+    trainGroup: "baseline",
+    trainBadge: "1-Stage Baseline: 50 ep · L_task Only",
+    flow: (_k, task, nc) => `100 Hz mV → SEResNet1D (512d) → MLP TaskHead (${task}, ${nc} cls)`,
+    summary: "Supervised SEResNet1D + 128-D GELU MLP optimizing masked multi-label BCE with capped pos_weight ∈ [1, 10] and no concept supervision or bottleneck.",
   },
 };
 
-function setArchGuideView(view = "architecture") {
-  const showTrain = view === "training";
-  const archEl = document.getElementById("arch-view-architecture");
-  const trainEl = document.getElementById("arch-view-training");
-  if (archEl) archEl.style.display = showTrain ? "none" : "flex";
-  if (trainEl) trainEl.style.display = showTrain ? "flex" : "none";
-  document.querySelectorAll("#arch-panel-tabs .tab-btn[data-arch-view]").forEach(btn => {
-    const active = btn.dataset.archView === view;
-    btn.classList.toggle("active", active);
-    btn.setAttribute("aria-selected", String(active));
-  });
+function _conceptTierSize(conceptSet, task) {
+  if (conceptSet === "minimal") return 12;
+  if (conceptSet === "rich") return 38;
+  if (conceptSet === "clinical_12lead") return 60;
+  if (conceptSet === "hybrid") return task === "rhythm" ? 75 : 87;
+  return 0;
 }
 
-function setArchGuideOpen(isOpen, highlightFamily = null, highlightModel = null) {
-  const panel = document.getElementById("arch-guide-panel");
-  const toggle = document.getElementById("arch-guide-toggle");
-  if (!panel || !toggle) return;
-  panel.style.display = isOpen ? "flex" : "none";
-  toggle.setAttribute("aria-expanded", String(isOpen));
-  toggle.textContent = isOpen ? "Architecture & Training Guide ▴" : "Architecture & Training Guide ▾";
-  if (highlightFamily) {
-    document.querySelectorAll("[data-arch-card]").forEach(card => {
-      card.classList.toggle("active", card.dataset.archCard === highlightFamily);
-    });
-  }
-  if (highlightModel) {
-    document.querySelectorAll("[data-train-card]").forEach(card => {
-      card.classList.toggle("active", card.dataset.trainCard === highlightModel);
-    });
+function highlightArchCard(family, doScroll = false) {
+  ["cbm_independent", "cbm_sequential", "cbm_joint", "cem", "multitask", "blackbox"].forEach(f => {
+    const el = document.getElementById(`arch-card-${f}`);
+    if (el) el.classList.toggle("arch-card--highlight", f === family);
+  });
+  const tgroup = ARCH_FAMILY_META[family]?.trainGroup || "";
+  ["sequential", "independent", "joint", "baseline"].forEach(tg => {
+    const tel = document.getElementById(`train-card-${tg}`);
+    if (tel) tel.classList.toggle("arch-mini-card--highlight", tg === tgroup);
+  });
+  if (doScroll && family) {
+    const target = document.getElementById(`arch-card-${family}`);
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 }
 
-function updateArchitectureGuide(model) {
-  const badgeEl = document.getElementById("arch-active-badge");
-  const textEl = document.getElementById("arch-summary-text");
-  const mType = model?.model_type || "";
-  const info = ARCH_DESCRIPTIONS[mType];
-
-  document.querySelectorAll(".p-pill[data-arch-model]").forEach(pill => {
-    pill.classList.toggle("active", pill.dataset.archModel === mType);
+function renderActiveArchBanner(model) {
+  const banner = document.getElementById("active-arch-banner");
+  const mtype = model?.model_type || "";
+  document.querySelectorAll(".paradigm-pills .p-pill[data-arch-family]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.archFamily === mtype);
   });
+  highlightArchCard(mtype, false);
+  if (!banner) return;
 
-  if (!info) {
-    if (badgeEl) {
-      badgeEl.textContent = "Architecture";
-      badgeEl.className = "arch-active-badge";
-    }
-    if (textEl) textEl.textContent = "Select a model to view its bottleneck pipeline.";
-    document.querySelectorAll("[data-arch-card], [data-train-card]").forEach(card => card.classList.remove("active"));
+  const meta = ARCH_FAMILY_META[mtype];
+  if (!model || !meta) {
+    banner.style.display = "none";
     return;
   }
 
-  if (badgeEl) {
-    badgeEl.textContent = info.badge;
-    badgeEl.className = info.tone === "cbm"
-      ? "arch-active-badge arch-active-badge--cbm"
-      : (info.tone === "cem" ? "arch-active-badge arch-active-badge--cem" : "arch-active-badge");
-  }
-  if (textEl) {
-    const stepsHtml = info.steps
-      .map(s => `<span class="arch-flow-step">${escapeHtml(s)}</span>`)
-      .join(`<span class="arch-flow-sep">→</span>`);
-    const metaTag = model ? `<span class="arch-flow-sep">·</span><span>${escapeHtml(`${model.concept_set} · ${model.task} (${model.num_classes})`)}</span>` : "";
-    textEl.innerHTML = stepsHtml + metaTag;
-  }
-  document.querySelectorAll("[data-arch-card]").forEach(card => {
-    card.classList.toggle("active", card.dataset.archCard === info.family);
+  const csCount = _conceptTierSize(model.concept_set, model.task);
+  const nc = model.num_classes || (TASK_CLASSES[model.task]?.length ?? 5);
+  const toneCls = meta.tone === "cbm" ? " arch-inline-banner--cbm" : (meta.tone === "cem" ? " arch-inline-banner--cem" : "");
+  banner.className = `arch-inline-banner${toneCls}`;
+  banner.style.display = "";
+  banner.innerHTML = `
+    <div class="arch-inline-main">
+      <div class="arch-inline-top">
+        <span class="arch-inline-badge">${escapeHtml(meta.label)}</span>
+        <span class="arch-inline-train">${escapeHtml(meta.trainBadge)}</span>
+        <span class="arch-inline-flow">${escapeHtml(meta.flow(csCount, model.task, nc))}</span>
+      </div>
+      <div class="arch-inline-desc">${escapeHtml(meta.summary)}</div>
+    </div>
+    <button type="button" class="secondary-btn small-btn arch-inline-link" id="arch-banner-more-btn">
+      Architecture &amp; Training →
+    </button>
+  `;
+  document.getElementById("arch-banner-more-btn")?.addEventListener("click", () => {
+    switchTab("architecture", mtype);
   });
-  document.querySelectorAll("[data-train-card]").forEach(card => {
-    card.classList.toggle("active", card.dataset.trainCard === mType);
+}
+
+function _pickBestRunForFamily(family) {
+  const cands = (state.models || []).filter(m => m.model_type === family);
+  if (!cands.length) return null;
+  const tierRank = { hybrid: 0, clinical_12lead: 1, rich: 2, minimal: 3 };
+  cands.sort((a, b) => {
+    const score = m =>
+      (m.task === state.task ? 0 : (m.task === "superdiagnostic" ? 10 : 20)) +
+      (tierRank[m.concept_set] ?? 5);
+    return score(a) - score(b);
+  });
+  return cands[0];
+}
+
+function syncArchitectureActionButtons() {
+  document.querySelectorAll("#tab-architecture .arch-try-btn[data-try-family]").forEach(btn => {
+    const fam = btn.dataset.tryFamily;
+    const pick = _pickBestRunForFamily(fam);
+    btn.disabled = !pick;
+    btn.title = pick ? `Switch to ${pick.run_name}` : `No ${fam} run available in this bundle`;
   });
 }
 
 function updateModelMetaPills(model) {
+  const srPill = document.getElementById("input-sr-pill");
   const csPill = document.getElementById("concept-set-pill");
   const infoPill = document.getElementById("model-info-pill");
+  const sr = model ? (model.input_sr || 100) : 100;
+  if (srPill) {
+    srPill.textContent = `${sr} Hz`;
+    srPill.className = `sr-badge ${sr === 500 ? "sr-badge--500" : "sr-badge--100"}`;
+    srPill.title = sr === 500 ? "Native 500 Hz encoder (12, 5000)" : "100 Hz encoder (12, 1000)";
+  }
   if (csPill) csPill.textContent = model ? `concept_set: ${model.concept_set}` : "—";
   if (infoPill) infoPill.textContent = model ? `${model.model_type} · ${model.task} (${model.num_classes})` : "—";
-  updateArchitectureGuide(model);
+  renderActiveArchBanner(model);
 }
 
 // ── Record Browser & Pagination ────────────────────────────────────────────
@@ -1597,6 +1721,7 @@ function _formatTags(arr, extraCls = "", maxShow = 4) {
 function renderRecordTable() {
   const tbody = document.getElementById("record-list-body");
   const totalLbl = document.getElementById("records-total-label");
+  const drawerTotalLbl = document.getElementById("records-drawer-count");
   const pageLbl = document.getElementById("page-info-label");
   const prevPageBtn = document.getElementById("page-prev-btn");
   const nextPageBtn = document.getElementById("page-next-btn");
@@ -1605,6 +1730,7 @@ function renderRecordTable() {
   const curPage = Math.floor(state.pageOffset / PAGE_SIZE) + 1;
 
   if (totalLbl) totalLbl.textContent = `(${state.totalRecords.toLocaleString()} matches)`;
+  if (drawerTotalLbl) drawerTotalLbl.textContent = `(${state.totalRecords.toLocaleString()} records)`;
   if (pageLbl) pageLbl.textContent = `Page ${curPage} / ${nPages}`;
   if (prevPageBtn) prevPageBtn.disabled = state.pageOffset <= 0;
   if (nextPageBtn) nextPageBtn.disabled = state.pageOffset + PAGE_SIZE >= state.totalRecords;
@@ -2321,7 +2447,7 @@ function renderPredictorContribBox(cur, focusIdx) {
   let formulaTxt = "";
   let chipsHtml = "";
 
-  if (mtype === "cbm_detached" || mtype === "cbm_joint") {
+  if (mtype === "cbm_sequential" || mtype === "cbm_independent" || mtype === "cbm_joint") {
     titleTxt = `Task Predictor → ${focusName}`;
     formulaTxt = "p_c = σ(w_cᵀ c + b_c) · Pure Linear";
     const ranked = (cur.concepts || [])
@@ -2396,7 +2522,7 @@ function renderConceptsPanel() {
   syncConceptMinSetButtons(minInfo);
   renderCounterfactualBar(cur, minInfo);
 
-  const isIntervenable = cur.model_type === "cbm_detached" || cur.model_type === "cbm_joint" || cur.model_type === "cem";
+  const isIntervenable = cur.model_type === "cbm_sequential" || cur.model_type === "cbm_independent" || cur.model_type === "cbm_joint" || cur.model_type === "cem";
   const nOverrides = Object.keys(state.overrides).length;
   if (resetBtn) resetBtn.disabled = nOverrides === 0 && !state.useGtAll;
   if (applyGtBtn) applyGtBtn.disabled = !isIntervenable || !cur.concepts?.length;
@@ -2407,7 +2533,7 @@ function renderConceptsPanel() {
   if (noteEl) {
     if (!cur.concepts?.length) {
       noteEl.className = "intervention-note warn-note";
-      noteEl.innerHTML = `<strong>${escapeHtml(cur.model_type)}</strong> does not expose a concept bottleneck. Switch to <code>cbm_detached</code>, <code>cbm_joint</code>, or <code>cem</code> to inspect concepts and intervene.`;
+      noteEl.innerHTML = `<strong>${escapeHtml(cur.model_type)}</strong> does not expose a concept bottleneck. Switch to <code>cbm_sequential</code>, <code>cbm_independent</code>, <code>cbm_joint</code>, or <code>cem</code> to inspect concepts and intervene.`;
     } else if (!isIntervenable) {
       noteEl.className = "intervention-note warn-note";
       noteEl.innerHTML = `<strong>${escapeHtml(cur.model_type)}</strong> predicts concepts as an auxiliary task only (task head reads raw latent <code>z</code>), so sliders are read-only.`;
@@ -2441,12 +2567,18 @@ function renderConceptsPanel() {
     groups.get(gKey).push(c);
   });
 
+  const toggleGroupsBtn = document.getElementById("toggle-all-groups-btn");
+  if (toggleGroupsBtn) {
+    const anyCollapsed = [...groups.keys()].some(gKey => state.collapsedGroups.has(gKey));
+    toggleGroupsBtn.textContent = anyCollapsed ? "Expand All" : "Collapse All";
+  }
+
   container.innerHTML = "";
   groups.forEach((items, gKey) => {
     const grpEl = document.createElement("div");
     grpEl.className = "concept-group";
 
-    const isCollapsed = state.collapsedGroups.has(gKey);
+    const isCollapsed = state.conceptMinSetFilter === "ALL" && state.collapsedGroups.has(gKey);
     const hdr = document.createElement("div");
     hdr.className = "concept-group-header";
     hdr.innerHTML = `
@@ -2647,6 +2779,7 @@ function formatWeightBadge(prefix, w) {
 async function loadBenchmarks() {
   try {
     state.benchmarks = await apiGet("/benchmarks");
+    renderOverviewSummary(state.benchmarks);
     if (state.activeTab === "workspace" && state.currentInfer) {
       renderConceptsPanel();
     } else if (state.activeTab === "pruning") {
@@ -2659,11 +2792,65 @@ async function loadBenchmarks() {
   }
 }
 
+function renderOverviewSummary(benchmarks) {
+  const runs = benchmarks?.summary?.runs || [];
+  const pruningRuns = benchmarks?.concept_pruning?.runs || [];
+  const rel = benchmarks?.concept_task_relationships || null;
+
+  const elModels = document.getElementById("ov-kpi-models");
+  if (elModels && state.models.length) {
+    const n500 = state.models.filter(m => (m.input_sr || 100) === 500).length;
+    elModels.textContent = n500 > 0 ? `${state.models.length} runs (${n500} @ 500 Hz)` : `${state.models.length} runs`;
+  }
+
+  const elCem = document.getElementById("ov-kpi-cem");
+  const find1Stat = document.getElementById("ov-find-1-stat");
+  if (runs.length) {
+    const cemRuns = runs.filter(r => r.model_type === "cem" && r.ptbxl_test?.overall?.macro_auroc !== undefined);
+    const bestCem = cemRuns.reduce((a, b) => ((b.ptbxl_test.overall.macro_auroc > (a?.ptbxl_test?.overall?.macro_auroc ?? -1)) ? b : a), null);
+    if (elCem && bestCem) {
+      elCem.textContent = `${Number(bestCem.ptbxl_test.overall.macro_auroc).toFixed(4)} AUROC`;
+    }
+    if (find1Stat && bestCem) {
+      const exc = bestCem.ptbxl_test?.excess_leakage?.excess_macro_auroc_delta;
+      find1Stat.textContent = `${Number(bestCem.ptbxl_test.overall.macro_auroc).toFixed(4)}${exc !== undefined ? ` · Δ=${Number(exc).toFixed(4)}` : ""}`;
+    }
+  }
+
+  const el500 = document.getElementById("ov-kpi-500hz");
+  const find2Stat = document.getElementById("ov-find-2-stat");
+  const paired = _computePaired500HzRows(runs);
+  if (paired.length) {
+    const dAuc = d3.mean(paired, p => p.r500.ptbxl_test.overall.macro_auroc - p.r100.ptbxl_test.overall.macro_auroc);
+    const rcPairs = paired.filter(p => p.r500.ptbxl_test?.concepts?.continuous_r !== undefined && p.r100.ptbxl_test?.concepts?.continuous_r !== undefined);
+    const dRc = rcPairs.length ? d3.mean(rcPairs, p => p.r500.ptbxl_test.concepts.continuous_r - p.r100.ptbxl_test.concepts.continuous_r) : 0;
+    const msg = `${dAuc >= 0 ? "+" : ""}${dAuc.toFixed(4)} AUROC · ${dRc >= 0 ? "+" : ""}${dRc.toFixed(3)} r`;
+    if (el500) el500.textContent = msg;
+    if (find2Stat) find2Stat.textContent = `${paired.length} pairs · ${dRc >= 0 ? "+" : ""}${dRc.toFixed(3)} r`;
+  }
+
+  const elPrun = document.getElementById("ov-kpi-pruning");
+  const find3Stat = document.getElementById("ov-find-3-stat");
+  if (pruningRuns.length || rel) {
+    const meanRed = pruningRuns.length
+      ? d3.mean(pruningRuns, r => 100.0 * (1.0 - Number(r.minimum_sets?.delta_0_010?.best?.k ?? r.num_concepts_full) / Number(r.num_concepts_full)))
+      : null;
+    const nGroups = rel?.predictive_power?.groups ? Object.keys(rel.predictive_power.groups).length : 11;
+    if (elPrun) {
+      elPrun.textContent = meanRed !== null ? `${nGroups} groups · −${meanRed.toFixed(1)}% k*` : `${nGroups} groups`;
+    }
+    if (find3Stat && rel?.predictive_power?.schemas?.clinical_12lead?.ptbxl_test_macro_auroc !== undefined) {
+      find3Stat.textContent = `GT AUROC ${Number(rel.predictive_power.schemas.clinical_12lead.ptbxl_test_macro_auroc).toFixed(4)}`;
+    }
+  }
+}
+
 function renderBenchmarksTab() {
   const b = state.benchmarks || {};
   renderBenchmarksBestModels();
   renderPtbxlBenchTable(b.summary, b.summary_source);
   renderOodBenchTable(b.summary);
+  renderPaired500HzTable(b.summary);
   populateBenchRunSelect(b.summary);
   renderBenchRunCharts(b.summary);
   renderZenodoAudit(b.zenodo_audit);
@@ -2721,6 +2908,10 @@ function renderBenchmarksBestModels() {
 
 function filteredBenchRuns(summary) {
   let runs = summary?.runs || [];
+  if (state.benchSrFilter && state.benchSrFilter !== "ALL") {
+    const srTarget = Number(state.benchSrFilter);
+    runs = runs.filter(r => Number(r.input_sr ?? (String(r.run_name || "").includes("_500hz") ? 500 : 100)) === srTarget);
+  }
   if (state.benchTaskFilter !== "ALL") {
     runs = runs.filter(r => r.task === state.benchTaskFilter);
   }
@@ -2756,7 +2947,7 @@ function renderPtbxlBenchTable(summary, summarySource) {
   const bestF1 = Math.max(...runs.map(r => r.ptbxl_test?.overall?.macro_f1 ?? -Infinity));
 
   let html = `<table class="metrics-table"><thead><tr>
-    <th>Run</th><th>Task</th><th>Concept Set</th><th>Model</th>
+    <th>Run</th><th>Hz</th><th>Task</th><th>Concept Set</th><th>Model</th>
     <th>Macro AUROC ↑</th><th>Micro AUROC ↑</th><th>Macro AUPRC ↑</th><th>Macro F1 ↑</th>
     <th>ECE ↓</th><th>0_clean AUROC ↑</th><th>Concept r ↑</th>
     <th>Excess Δ</th><th>OIS Excess ↓</th><th>Embed Probe (Lin / MLP)</th>
@@ -2770,6 +2961,7 @@ function renderPtbxlBenchTable(summary, summarySource) {
     const exc = p.excess_leakage || {};
     const ois = p.concept_ois || {};
     const probe = p.embedding_residual_probe || {};
+    const sr = Number(r.input_sr ?? (String(r.run_name || "").includes("_500hz") ? 500 : 100));
 
     const probeStr = (probe.linear_residual_gain !== undefined || probe.mlp_residual_gain !== undefined)
       ? `${fmtNum(probe.linear_residual_gain, 3)} / ${fmtNum(probe.mlp_residual_gain, 3)}`
@@ -2777,6 +2969,7 @@ function renderPtbxlBenchTable(summary, summarySource) {
 
     html += `<tr>
       <td><code>${escapeHtml(r.run_name)}</code></td>
+      <td><span class="sr-badge ${sr === 500 ? "sr-badge--500" : "sr-badge--100"}">${sr}</span></td>
       <td>${escapeHtml(r.task || "—")}</td>
       <td><code>${escapeHtml(r.concept_set || "—")}</code></td>
       <td>${escapeHtml(r.model_type || "—")}</td>
@@ -2830,6 +3023,59 @@ function renderOodBenchTable(summary) {
       <td>${fmtCohort(ch.code15)}</td>
       <td><strong>${fmtNum(mac.macro_auroc, 4)} / ${fmtNum(mac.macro_f1, 3)}</strong></td>
       <td>${fmtNum(mac.concept_continuous_r, 3)}</td>
+    </tr>`;
+  });
+  html += `</tbody></table>`;
+  el.innerHTML = html;
+}
+
+function _computePaired500HzRows(allRuns) {
+  const srOf = r => Number(r.input_sr ?? (String(r.run_name || "").includes("_500hz") ? 500 : 100));
+  const map100 = new Map();
+  (allRuns || []).forEach(r => {
+    if (srOf(r) === 100) map100.set(`${r.task}|${r.concept_set}|${r.model_type}`, r);
+  });
+  const pairs = [];
+  (allRuns || []).forEach(r500 => {
+    if (srOf(r500) !== 500) return;
+    const r100 = map100.get(`${r500.task}|${r500.concept_set}|${r500.model_type}`);
+    if (r100) pairs.push({ r100, r500 });
+  });
+  return pairs;
+}
+
+function renderPaired500HzTable(summary) {
+  const el = document.getElementById("benchmarks-500hz-table");
+  if (!el) return;
+  const pairs = _computePaired500HzRows(summary?.runs || []);
+  if (!pairs.length) {
+    el.innerHTML = `<div class="hint">No paired 100 Hz vs. 500 Hz evaluation runs found yet.</div>`;
+    return;
+  }
+  const fmtDelta = (v, d = 4) => {
+    if (v === null || v === undefined || !Number.isFinite(v)) return "—";
+    const s = (v >= 0 ? "+" : "") + v.toFixed(d);
+    return `<span style="color:${v >= 0 ? "#2d7a56" : "#b83b2a"};font-weight:600">${s}</span>`;
+  };
+  let html = `<table class="metrics-table"><thead><tr>
+    <th>Task</th><th>Model (<code>clinical_12lead</code>)</th>
+    <th>100 Hz AUROC</th><th>500 Hz AUROC</th><th>Δ AUROC</th>
+    <th>100 Hz r</th><th>500 Hz r</th><th>Δ r</th>
+    <th>100 Hz OOD</th><th>500 Hz OOD</th><th>Δ OOD</th>
+  </tr></thead><tbody>`;
+  pairs.forEach(({ r100, r500 }) => {
+    const a1 = r100.ptbxl_test?.overall?.macro_auroc;
+    const a5 = r500.ptbxl_test?.overall?.macro_auroc;
+    const c1 = r100.ptbxl_test?.concepts?.continuous_r;
+    const c5 = r500.ptbxl_test?.concepts?.continuous_r;
+    const o1 = r100.ood?.macro_avg?.macro_auroc;
+    const o5 = r500.ood?.macro_avg?.macro_auroc;
+    html += `<tr>
+      <td>${escapeHtml(r500.task || "—")}</td>
+      <td><code>${escapeHtml(r500.model_type || "—")}</code></td>
+      <td>${fmtNum(a1, 4)}</td><td><strong>${fmtNum(a5, 4)}</strong></td><td>${fmtDelta(a5 - a1, 4)}</td>
+      <td>${fmtNum(c1, 3)}</td><td><strong>${fmtNum(c5, 3)}</strong></td><td>${c1 !== undefined && c5 !== undefined ? fmtDelta(c5 - c1, 3) : "—"}</td>
+      <td>${fmtNum(o1, 4)}</td><td><strong>${fmtNum(o5, 4)}</strong></td><td>${o1 !== undefined && o5 !== undefined ? fmtDelta(o5 - o1, 4) : "—"}</td>
     </tr>`;
   });
   html += `</tbody></table>`;
@@ -2913,7 +3159,7 @@ function renderBenchInterventionChart(selectedRun, allRuns) {
   g.append("text").attr("x", iW / 2).attr("y", iH + 29).attr("text-anchor", "middle")
     .attr("fill", "#767676").attr("font-size", 10).text("Fraction of Concepts Intervened (GT)");
 
-  const colors = { cbm_detached: "#2b5b84", cbm_joint: "#2d7a56", cem: "#b83b2a" };
+  const colors = { cbm_independent: "#008080", cbm_sequential: "#2b5b84", cbm_joint: "#2d7a56", cem: "#b83b2a" };
   let ly = 8;
   validRuns.forEach((r, idx) => {
     const col = colors[r.model_type] || ["#b83b2a", "#2b5b84", "#2d7a56"][idx % 3];
@@ -3300,24 +3546,55 @@ function setupEventListeners() {
     }
   });
 
-  document.getElementById("arch-guide-toggle")?.addEventListener("click", () => {
-    const panel = document.getElementById("arch-guide-panel");
-    const nextOpen = panel ? panel.style.display === "none" : true;
-    setArchGuideOpen(nextOpen);
+  document.getElementById("toggle-all-groups-btn")?.addEventListener("click", () => {
+    const groups = [...new Set((state.currentInfer?.concepts || []).map(c => c.group || "other"))];
+    const anyCollapsed = groups.some(g => state.collapsedGroups.has(g));
+    if (anyCollapsed) state.collapsedGroups.clear();
+    else groups.forEach(g => state.collapsedGroups.add(g));
+    renderConceptsPanel();
   });
 
-  document.querySelectorAll(".p-pill[data-arch-model]").forEach(pill => {
-    pill.addEventListener("click", () => {
-      const mType = pill.dataset.archModel || "";
-      const info = ARCH_DESCRIPTIONS[mType];
-      setArchGuideOpen(true, info ? info.family : null, mType);
-      document.getElementById("arch-guide-wrap")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  document.querySelectorAll("[data-overview-action]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const action = btn.dataset.overviewAction;
+      if (action === "overview") switchTab("overview");
+      else if (action === "workspace") switchTab("workspace");
+      else if (action === "benchmarks") switchTab("benchmarks");
+      else if (action === "benchmarks-500hz") switchTab("benchmarks", null, "benchmarks-500hz-section");
+      else if (action === "ood-bench") switchTab("benchmarks", null, "benchmarks-ood-table");
+      else if (action === "pruning-rels") switchTab("pruning", null, "relationships-analysis-section");
+      else if (action === "arch-table") switchTab("architecture", null, "arch-comparison-table");
+      else if (action === "arch-cbm") switchTab("architecture", "cbm_independent", "arch-card-cbm_independent");
+      else if (action === "try-cf") {
+        const pick = _pickBestRunForFamily("cbm_sequential") || state.models[0];
+        switchTab("workspace", null, "concepts-card");
+        if (pick && state.runName !== pick.run_name) {
+          await selectModelRun(pick.run_name);
+        }
+        const presets = (state.counterfactualPresets || {})[state.task] || [];
+        const p = presets.find(x => x.id === "mi") || presets[0];
+        if (p) await runCounterfactual({ presetId: p.id, direction: "flip" });
+      }
     });
   });
 
-  document.querySelectorAll("#arch-panel-tabs .tab-btn[data-arch-view]").forEach(btn => {
+  // Architecture & Training guide tab buttons & masthead family pills
+  document.querySelectorAll(".paradigm-pills .p-pill[data-arch-family]").forEach(btn => {
     btn.addEventListener("click", () => {
-      setArchGuideView(btn.dataset.archView || "architecture");
+      switchTab("architecture", btn.dataset.archFamily);
+    });
+  });
+
+  document.getElementById("arch-back-workspace-btn")?.addEventListener("click", () => {
+    switchTab("workspace");
+  });
+
+  document.querySelectorAll("#tab-architecture .arch-try-btn[data-try-family]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const pick = _pickBestRunForFamily(btn.dataset.tryFamily);
+      if (!pick) return;
+      switchTab("workspace");
+      selectModelRun(pick.run_name);
     });
   });
 
@@ -3385,6 +3662,15 @@ function setupEventListeners() {
   });
 
   // Benchmarks tab controls
+  document.querySelectorAll("#bench-sr-filter .tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#bench-sr-filter .tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.benchSrFilter = btn.dataset.sr || "ALL";
+      renderBenchmarksTab();
+    });
+  });
+
   document.querySelectorAll("#bench-task-filter .tab-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("#bench-task-filter .tab-btn").forEach(b => b.classList.remove("active"));
@@ -3466,7 +3752,7 @@ function renderCounterfactualBar(cur, minInfo) {
   const minChk = document.getElementById("cf-minset-only-chk");
   const bannerEl = document.getElementById("cf-result-banner");
 
-  const isIntervenable = Boolean(cur && (cur.model_type === "cbm_detached" || cur.model_type === "cbm_joint" || cur.model_type === "cem"));
+  const isIntervenable = Boolean(cur && (cur.model_type === "cbm_sequential" || cur.model_type === "cbm_independent" || cur.model_type === "cbm_joint" || cur.model_type === "cem"));
   const task = cur?.task || state.task;
   const presets = state.counterfactualPresets?.[task] || [];
   const activePresetId = state.activeCounterfactual?.preset_id || null;
@@ -3601,6 +3887,114 @@ function renderPruningTab() {
   const relations = b.concept_relations || [];
   populateRelationsRunSelect(relations);
   renderRelationsSection(relations);
+  renderRelationshipsAnalysisSection(b);
+}
+
+function renderRelationshipsAnalysisSection(b) {
+  const rel = b?.concept_task_relationships || null;
+  const srcEl = document.getElementById("rel-analysis-source-label");
+  const kpiEl = document.getElementById("rel-kpi-strip");
+  const chartEl = document.getElementById("rel-logo-chart");
+  const tblEl = document.getElementById("rel-alignment-table");
+  if (srcEl) srcEl.textContent = b?.relationships_source ? `(${b.relationships_source})` : "";
+  if (!kpiEl || !chartEl || !tblEl) return;
+
+  if (!rel) {
+    kpiEl.innerHTML = `<div class="hint">No concept_task_relationships.json loaded yet.</div>`;
+    chartEl.innerHTML = `<div class="hint">Run <code>python -m src.concept_relationships</code> to render 11-group LOGO ablation &amp; alignment.</div>`;
+    tblEl.innerHTML = `<div class="hint">No alignment data yet.</div>`;
+    return;
+  }
+
+  const sch = rel.predictive_power?.schemas || {};
+  const clin = sch.clinical_12lead || {};
+  const groupsObj = rel.predictive_power?.groups || {};
+  const groupRows = Object.values(groupsObj);
+  const topLogo = [...groupRows].sort((a, b) => (b.logo_macro_auroc_drop ?? -9) - (a.logo_macro_auroc_drop ?? -9))[0];
+  const oodStab = rel.cross_cohort_stability || {};
+  const oodRs = Object.values(oodStab).map(v => v.macro_profile_r).filter(v => v !== null && v !== undefined);
+  const meanOodR = oodRs.length ? d3.mean(oodRs) : null;
+
+  kpiEl.innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-val">${fmtNum(clin.ptbxl_test_macro_auroc, 4)}</div>
+      <div class="kpi-lbl">GT 60-Concept Logistic AUROC (Fold 10)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-val">${fmtNum(clin.ood_macro_avg_auroc, 4)}</div>
+      <div class="kpi-lbl">GT 60-Concept Zero-Shot OOD AUROC</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-val">${topLogo ? escapeHtml(topLogo.label) : "—"}</div>
+      <div class="kpi-lbl">Top Unique LOGO Group (${topLogo ? `+${Number(topLogo.logo_macro_auroc_drop).toFixed(4)}` : "—"})</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-val">${meanOodR !== null ? meanOodR.toFixed(3) : "—"}</div>
+      <div class="kpi-lbl">Mean OOD Concept-Profile Stability (r)</div>
+    </div>
+  `;
+
+  // Render D3 horizontal bars for 11-group Standalone AUROC & LOGO Drop
+  chartEl.innerHTML = "";
+  const sortedG = [...groupRows].sort((a, b) => (b.standalone?.ptbxl_test_macro_auroc ?? 0) - (a.standalone?.ptbxl_test_macro_auroc ?? 0));
+  if (sortedG.length) {
+    const W = Math.max(420, chartEl.clientWidth || 500);
+    const pad = { top: 20, right: 64, bottom: 28, left: 165 };
+    const rowH = 26;
+    const iW = W - pad.left - pad.right;
+    const iH = sortedG.length * rowH;
+    const H = iH + pad.top + pad.bottom;
+
+    const xLo = 0.5;
+    const xHi = Math.max(0.85, d3.max(sortedG, d => d.standalone?.ptbxl_test_macro_auroc ?? 0.8) + 0.04);
+    const xScale = d3.scaleLinear().domain([xLo, xHi]).range([0, iW]);
+    const yScale = d3.scaleBand().domain(sortedG.map(d => d.label)).range([0, iH]).padding(0.24);
+
+    const svg = d3.select(chartEl).append("svg").attr("width", W).attr("height", H);
+    const g = svg.append("g").attr("transform", `translate(${pad.left},${pad.top})`);
+    g.append("g").attr("class", "grid").call(d3.axisBottom(xScale).tickSize(iH).tickFormat("").ticks(5));
+    g.append("g").attr("class", "axis").attr("transform", `translate(0,${iH})`).call(d3.axisBottom(xScale).ticks(5).tickFormat(d => d.toFixed(2)));
+
+    sortedG.forEach(d => {
+      const y = yScale(d.label);
+      const bh = yScale.bandwidth();
+      const st = d.standalone?.ptbxl_test_macro_auroc ?? 0.5;
+      const logoDrop = d.logo_macro_auroc_drop ?? 0.0;
+      g.append("rect")
+        .attr("x", 0).attr("y", y)
+        .attr("width", Math.max(2, xScale(st))).attr("height", bh)
+        .attr("rx", 2).attr("fill", "#2b5b84").attr("opacity", 0.88);
+      g.append("text")
+        .attr("x", -6).attr("y", y + bh / 2 + 3.2).attr("text-anchor", "end")
+        .attr("font-size", 8.8).attr("fill", "#222222").text(d.label);
+      g.append("text")
+        .attr("x", xScale(st) + 5).attr("y", y + bh / 2 + 3.2)
+        .attr("font-family", "var(--font-mono)").attr("font-size", 8.0)
+        .attr("fill", "#222222").text(`${st.toFixed(3)} (LOGO ${logoDrop >= 0 ? "+" : ""}${logoDrop.toFixed(3)})`);
+    });
+  }
+
+  // Render Model Weight Alignment Table
+  const alignRuns = rel.model_alignment?.runs || [];
+  if (!alignRuns.length) {
+    tblEl.innerHTML = `<div class="hint">No linear superdiagnostic CBM runs aligned yet.</div>`;
+  } else {
+    let thtml = `<table class="metrics-table"><thead><tr>
+      <th>Run</th><th>Hz</th><th>Model</th><th>Cosine vs GT Probe</th><th>Mean |r| Alignment</th>
+    </tr></thead><tbody>`;
+    alignRuns.forEach(r => {
+      const sr = Number(r.input_sr || 100);
+      thtml += `<tr>
+        <td><code>${escapeHtml(r.run_name)}</code></td>
+        <td><span class="sr-badge ${sr === 500 ? "sr-badge--500" : "sr-badge--100"}">${sr}</span></td>
+        <td>${escapeHtml(r.model_type)}</td>
+        <td><strong>${fmtNum(r.cosine_vs_gt_logreg, 3)}</strong></td>
+        <td>${fmtNum(r.spearman_abs_vs_gt, 3)}</td>
+      </tr>`;
+    });
+    thtml += `</tbody></table>`;
+    tblEl.innerHTML = thtml;
+  }
 }
 
 function renderPruningKpis(pruning) {
@@ -4042,8 +4436,9 @@ function populateRelationsRunSelect(relations) {
   relations.forEach(r => sel.appendChild(new Option(`${r.run_name} (${r.concept_names.length}c → ${r.class_names.length})`, r.run_name)));
   if (!relations.length) return;
   if (!relations.some(r => r.run_name === state.relationsRunName)) {
-    const pref = relations.find(r => r.task === "superdiagnostic" && r.concept_set === "clinical_12lead" && r.model_type === "cbm_detached")
-      || relations.find(r => r.model_type === "cbm_detached")
+    const pref = relations.find(r => r.task === "superdiagnostic" && r.concept_set === "clinical_12lead" && r.model_type === "cbm_sequential")
+      || relations.find(r => r.model_type === "cbm_sequential")
+      || relations.find(r => r.model_type === "cbm_independent")
       || relations[0];
     state.relationsRunName = pref.run_name;
   }
@@ -4346,8 +4741,9 @@ function renderSotaComparison(benchmarks) {
   });
 
   const oursSpecs = [
-    ["clinical_12lead", "cbm_detached", "Ours: CBM Detached (60c)", "Strict CBM (linear)", "ours_cbm"],
-    ["hybrid", "cbm_detached", "Ours: CBM Detached (Hybrid)", "Strict CBM (linear)", "ours_cbm"],
+    ["clinical_12lead", "cbm_sequential", "Ours: CBM Sequential (60c)", "Strict CBM (linear)", "ours_cbm"],
+    ["clinical_12lead", "cbm_independent", "Ours: CBM Independent (60c)", "Independent CBM (linear)", "ours_cbm"],
+    ["hybrid", "cbm_sequential", "Ours: CBM Sequential (Hybrid)", "Strict CBM (linear)", "ours_cbm"],
     ["clinical_12lead", "cem", "Ours: CEM (60c)", "Continuous CEM", "ours_cem"],
     ["clinical_12lead", "multitask", "Ours: Multi-Task (60c)", "Aux concept head", "ours_multi"],
     ["clinical_12lead", "blackbox", "Ours: Black-Box (SEResNet1D)", "Black-box", "ours_bb"],

@@ -23,6 +23,17 @@ def resolve_ecg_data_repo(path: Optional[str | Path] = None) -> Path:
     return Path(os.environ.get("ECG_DATA_REPO", "../ecg-data-repo")).resolve()
 
 
+def resolve_ecg_dataset_dir(repo_root: Path, dataset_name: str) -> Path:
+    """Resolve dataset directory inside `ecg-data-repo` (`datasets/<name>` or legacy `<name>`)."""
+    cand_new = repo_root / "datasets" / dataset_name
+    if cand_new.exists():
+        return cand_new
+    cand_old = repo_root / dataset_name
+    if cand_old.exists():
+        return cand_old
+    return cand_new
+
+
 @lru_cache(maxsize=8)
 def _bandpass_sos(low_hz: float, high_hz: float, order: int, fs: float) -> np.ndarray:
     nyq = 0.5 * fs
@@ -160,8 +171,9 @@ def load_ptbxl_table(
     exclude_error_flags: Sequence[str] = ("err_longitudinal_demo_conflict",),
 ) -> pd.DataFrame:
     """Load harmonized PTB-XL metadata (`max_error_severity <= 2`, 20,885 records) with zero split leakage."""
-    ptb_dir = repo_root / "ptbxl" / "data"
-    err_csv = repo_root / "ptbxl" / "quality" / "error_labels.csv"
+    ptb_root = resolve_ecg_dataset_dir(repo_root, "ptbxl")
+    ptb_dir = ptb_root / "data"
+    err_csv = ptb_root / "quality" / "error_labels.csv"
 
     db = pd.read_csv(ptb_dir / "ptbxl_database.csv", index_col="ecg_id")
     scp = pd.read_csv(ptb_dir / "scp_statements.csv", index_col=0)
@@ -337,7 +349,7 @@ def load_ood_table(
     cohorts: Sequence[str] = ("georgia_ecg", "chapman_shaoxing", "code15"),
 ) -> pd.DataFrame:
     """Load all 0_clean OOD records from `combined/data/metadata.csv.gz` sorted by shard."""
-    meta_path = repo_root / "combined" / "data" / "metadata.csv.gz"
+    meta_path = resolve_ecg_dataset_dir(repo_root, "combined") / "data" / "metadata.csv.gz"
     df = pd.read_csv(meta_path, low_memory=False)
     df = df[df["source_dataset"].isin(list(cohorts))].copy()
     df["severity"] = 0

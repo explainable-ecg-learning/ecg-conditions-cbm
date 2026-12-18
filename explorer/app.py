@@ -44,7 +44,12 @@ try:
     import yaml
 
     from src.concepts.interventions import _WAVE_DEPENDENTS, apply_intervention
-    from src.concepts.schema import ConceptNormalizer, ConceptSchema, get_concept_schema
+    from src.concepts.schema import (
+        ConceptNormalizer,
+        ConceptSchema,
+        collapse_linear_weights_to_concepts,
+        get_concept_schema,
+    )
     from src.evaluate import load_checkpoint_model
     from src.models.cbm import ECGConditionModel
 
@@ -59,6 +64,7 @@ except ImportError:
     apply_intervention = None  # type: ignore[assignment]
     ConceptNormalizer = Any  # type: ignore[misc,assignment]
     ConceptSchema = Any  # type: ignore[misc,assignment]
+    collapse_linear_weights_to_concepts = None  # type: ignore[assignment]
     get_concept_schema = None  # type: ignore[assignment]
     load_checkpoint_model = None  # type: ignore[assignment]
     ECGConditionModel = Any  # type: ignore[misc,assignment]
@@ -229,6 +235,18 @@ PUBLICATION_FIGURES: List[Dict[str, str]] = [
         "category": "Benchmarks & SOTA",
         "caption": "Fine-grained per-class Fold-10 AUROC breakdown across all 23 subclasses and 12 rhythm classes.",
     },
+    {
+        "filename": "comparison_100hz_vs_500hz.png",
+        "title": "Paired 100 Hz vs. Native 500 Hz Evaluation",
+        "category": "500 Hz Native",
+        "caption": "Paired comparison across clinical_12lead models at 100 Hz (T=1000) vs. native 500 Hz (T=5000): Fold-10 AUROC, concept r, and zero-shot OOD.",
+    },
+    {
+        "filename": "concept_task_relationships.png",
+        "title": "Empirical 11-Group Relationships & LOGO Ablation",
+        "category": "Relationships",
+        "caption": "11-group Standalone predictive power, Leave-One-Group-Out (LOGO) AUROC drop, and per-class physiological concept importance.",
+    },
 ]
 
 DATASET_META: Dict[str, Tuple[str, bool, str]] = {
@@ -246,7 +264,14 @@ DATASET_ALIASES: Dict[str, str] = {
 
 TASK_RANK = {"superdiagnostic": 0, "subdiagnostic": 1, "rhythm": 2}
 CONCEPT_SET_RANK = {"clinical_12lead": 0, "hybrid": 1, "rich": 2, "minimal": 3}
-MODEL_TYPE_RANK = {"cem": 0, "cbm_detached": 1, "cbm_joint": 2, "multitask": 3, "blackbox": 4}
+MODEL_TYPE_RANK = {
+    "cem": 0,
+    "cbm_sequential": 1,
+    "cbm_independent": 2,
+    "cbm_joint": 3,
+    "multitask": 4,
+    "blackbox": 5,
+}
 
 MAX_MODEL_CACHE = max(1, int(os.environ.get("ECG_MODEL_CACHE_SIZE", "12")))
 MAX_RECORD_CACHE = max(8, int(os.environ.get("ECG_RECORD_CACHE_SIZE", "64")))
@@ -281,7 +306,18 @@ def _detect_runs_dir() -> Path:
     return REPO_ROOT / "runs"
 
 
+def _detect_cache_dir_500hz(base_dir: Path) -> Optional[Path]:
+    override = _resolve_env_path("CACHE_DIR_500HZ", "ECG_CACHE_DIR_500HZ")
+    if override is not None:
+        return override if (override / "ptbxl_test.h5").exists() else None
+    cand = base_dir.parent / f"{base_dir.name}_500hz"
+    if (cand / "ptbxl_test.h5").exists():
+        return cand
+    return None
+
+
 CACHE_DIR: Path = _detect_cache_dir()
+CACHE_DIR_500HZ: Optional[Path] = _detect_cache_dir_500hz(CACHE_DIR)
 RUNS_DIR: Path = _detect_runs_dir()
 
 
@@ -290,8 +326,10 @@ def _has_precalc_manifest(cand: Path) -> bool:
 
 
 def _detect_precalc_dir() -> Optional[Path]:
-    mode = os.environ.get("EXPLORER_MODE", "").strip().lower()
-    explicit = _resolve_env_path("PRECALC_DIR", "EXPLORER_PRECALC_DIR")
+    mode = (os.environ.get("EXPLORER_MODE") or os.environ.get("ECG_EXPLORER_MODE") or "").strip().lower()
+    if mode == "live":
+        return None
+    explicit = _resolve_env_path("PRECALC_DIR", "EXPLORER_PRECALC_DIR", "ECG_PRECALC_DIR")
     candidates = [
         p for p in (
             explicit,
@@ -492,19 +530,63 @@ def _load_record_arrays(dataset_id: str, idx: int) -> Tuple[_DatasetHandle, np.n
     return ds, arrays[0], arrays[1], arrays[2]
 
 
+_RECORD_500HZ_CACHE: "OrderedDict[Tuple[str, int], np.ndarray]" = OrderedDict()
+
+
+def _load_signal_for_model(dataset_id: str, idx: int, sig_100: np.ndarray, input_sr: int) -> np.ndarray:
+    """Return physical mV waveform matching the model's sampling rate (100 Hz or native 500 Hz)."""
+    if int(input_sr) != 500:
+        return sig_100
+    if CACHE_DIR_500HZ is None or h5py is None:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Model requires 500 Hz signals, but 500 Hz cache directory is unavailable (base={CACHE_DIR}).",
+        )
+    ds_id = DATASET_ALIASES.get(dataset_id.strip(), dataset_id.strip())
+    key = (ds_id, int(idx))
+    with _RECORD_LOCK:
+        cached = _RECORD_500HZ_CACHE.get(key)
+        if cached is not None:
+            _RECORD_500HZ_CACHE.move_to_end(key)
+            return cached
+    h5_500 = (CACHE_DIR_500HZ / f"{ds_id}.h5").resolve()
+    if h5_500.parent != CACHE_DIR_500HZ.resolve() or not h5_500.exists():
+        raise HTTPException(
+            status_code=404,
+            detail=f"500 Hz dataset '{ds_id}' not found in {CACHE_DIR_500HZ}.",
+        )
+    with h5py.File(h5_500, "r") as f:
+        sig_500 = f["signals"][idx].astype(np.float32)
+    with _RECORD_LOCK:
+        _RECORD_500HZ_CACHE[key] = sig_500
+        _RECORD_500HZ_CACHE.move_to_end(key)
+        while len(_RECORD_500HZ_CACHE) > MAX_RECORD_CACHE:
+            _RECORD_500HZ_CACHE.popitem(last=False)
+    return sig_500
+
+
 def _read_model_metadata(rdir: Path) -> Dict[str, Any]:
     cfg_path = rdir / "config.yaml"
     if cfg_path.exists():
         cfg = yaml.safe_load(cfg_path.read_text()) or {}
         concept_set = str(cfg.get("concepts", {}).get("concept_set", "clinical_12lead"))
-        model_type = str(cfg.get("model", {}).get("type", "cbm_detached"))
+        model_type = str(cfg.get("model", {}).get("type", "cbm_sequential"))
+        if model_type == "cbm_detached":
+            model_type = "cbm_sequential"
         task = str(cfg.get("training", {}).get("task", "superdiagnostic"))
+        input_sr = int(
+            cfg.get("data", {}).get(
+                "sampling_rate",
+                cfg.get("model", {}).get("input_sr", 500 if "_500hz" in rdir.name else 100),
+            )
+        )
         class_names = list(TASK_CLASS_NAMES.get(task, SUPERCLASS_NAMES))
         return {
             "run_name": rdir.name,
             "concept_set": concept_set,
             "model_type": model_type,
             "task": task,
+            "input_sr": input_sr,
             "num_classes": len(class_names),
             "class_names": class_names,
         }
@@ -513,24 +595,40 @@ def _read_model_metadata(rdir: Path) -> Dict[str, Any]:
     if hist_path.exists():
         hist = json.loads(hist_path.read_text())
         task = str(hist.get("task", "superdiagnostic"))
+        mtype = str(hist.get("model_type", "cbm_sequential"))
+        if mtype == "cbm_detached":
+            mtype = "cbm_sequential"
+        input_sr = int(hist.get("input_sr", 500 if "_500hz" in rdir.name else 100))
         class_names = list(hist.get("class_names") or TASK_CLASS_NAMES.get(task, SUPERCLASS_NAMES))
         return {
             "run_name": rdir.name,
             "concept_set": str(hist.get("concept_set", "clinical_12lead")),
-            "model_type": str(hist.get("model_type", "cbm_detached")),
+            "model_type": mtype,
             "task": task,
+            "input_sr": input_sr,
             "num_classes": len(class_names),
             "class_names": class_names,
         }
 
     ckpt = torch.load(rdir / "best_model.pt", map_location="cpu", weights_only=False)
     task = str(ckpt.get("task", "superdiagnostic"))
+    mtype = str(ckpt.get("model_type", "cbm_sequential"))
+    if mtype == "cbm_detached":
+        mtype = "cbm_sequential"
+    ckpt_cfg = ckpt.get("config") or {}
+    input_sr = int(
+        ckpt.get(
+            "input_sr",
+            ckpt_cfg.get("data", {}).get("sampling_rate", 500 if "_500hz" in rdir.name else 100),
+        )
+    )
     class_names = list(ckpt.get("class_names") or TASK_CLASS_NAMES.get(task, SUPERCLASS_NAMES))
     return {
         "run_name": rdir.name,
         "concept_set": str(ckpt.get("concept_set", "clinical_12lead")),
-        "model_type": str(ckpt.get("model_type", "cbm_detached")),
+        "model_type": mtype,
         "task": task,
+        "input_sr": input_sr,
         "num_classes": len(class_names),
         "class_names": class_names,
     }
@@ -549,6 +647,7 @@ def _discover_models() -> List[Dict[str, Any]]:
     entries.sort(
         key=lambda m: (
             TASK_RANK.get(m["task"], 9),
+            int(m.get("input_sr", 100)),
             CONCEPT_SET_RANK.get(m["concept_set"], 9),
             MODEL_TYPE_RANK.get(m["model_type"], 9),
             m["run_name"],
@@ -587,6 +686,19 @@ def _load_pruning_with_source() -> Tuple[Optional[dict], Optional[str]]:
         data = _read_json_if_exists(pruning_path)
         if data is not None:
             return data, "experiments/results/concept_pruning.json"
+    return None, None
+
+
+def _load_relationships_with_source() -> Tuple[Optional[dict], Optional[str]]:
+    for rel_sub in (
+        "experiments/results/concept_task_relationships.json",
+        "experiments/results_dev/concept_task_relationships.json",
+    ):
+        cand = REPO_ROOT / rel_sub
+        if cand.exists():
+            data = _read_json_if_exists(cand)
+            if data is not None:
+                return data, rel_sub
     return None, None
 
 
@@ -866,7 +978,7 @@ def extract_concept_relations(runs_dir: Path) -> List[Dict[str, Any]]:
             for p in runs_dir.iterdir():
                 if p.is_dir() and (p / "best_model.pt").exists():
                     try:
-                        if _read_model_metadata(p)["model_type"] in {"cbm_detached", "cbm_joint"}:
+                        if _read_model_metadata(p)["model_type"] in {"cbm_sequential", "cbm_independent", "cbm_joint"}:
                             n_linear += 1
                     except Exception:
                         pass
@@ -885,7 +997,7 @@ def extract_concept_relations(runs_dir: Path) -> List[Dict[str, Any]]:
             continue
         try:
             meta = _read_model_metadata(p)
-            if meta["model_type"] not in {"cbm_detached", "cbm_joint"}:
+            if meta["model_type"] not in {"cbm_sequential", "cbm_independent", "cbm_joint"}:
                 continue
             ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
             sd = ckpt.get("model_state_dict") or ckpt.get("model_state") or {}
@@ -896,8 +1008,14 @@ def extract_concept_relations(runs_dir: Path) -> List[Dict[str, Any]]:
             cset = str(ckpt.get("concept_set", meta["concept_set"]))
             schema = get_concept_schema(cset, task=task)
             w_np = w_tensor.detach().float().cpu().numpy()
-            if w_np.ndim != 2 or w_np.shape[1] != schema.num_concepts:
+            n_angles = len(schema.angle_indices)
+            if w_np.ndim != 2 or w_np.shape[1] not in {schema.num_concepts, schema.num_concepts + n_angles}:
                 continue
+            w_collapsed = (
+                collapse_linear_weights_to_concepts(w_np, schema.specs, signed=True)
+                if w_np.shape[1] != schema.num_concepts and collapse_linear_weights_to_concepts is not None
+                else w_np
+            )
             class_names = list(ckpt.get("class_names") or meta["class_names"])
             out.append(
                 {
@@ -905,10 +1023,11 @@ def extract_concept_relations(runs_dir: Path) -> List[Dict[str, Any]]:
                     "task": task,
                     "concept_set": cset,
                     "model_type": meta["model_type"],
+                    "input_sr": int(meta.get("input_sr", 100)),
                     "class_names": class_names,
                     "concept_names": [s.name for s in schema.specs],
                     "concept_groups": [s.group for s in schema.specs],
-                    "weights": np.round(w_np.astype(np.float64), 4).tolist(),
+                    "weights": np.round(w_collapsed.astype(np.float64), 4).tolist(),
                 }
             )
         except Exception as exc:
@@ -917,6 +1036,7 @@ def extract_concept_relations(runs_dir: Path) -> List[Dict[str, Any]]:
     out.sort(
         key=lambda m: (
             TASK_RANK.get(m["task"], 9),
+            int(m.get("input_sr", 100)),
             CONCEPT_SET_RANK.get(m["concept_set"], 9),
             MODEL_TYPE_RANK.get(m["model_type"], 9),
             m["run_name"],
@@ -971,9 +1091,10 @@ def compute_best_models(
                         "model_type": pick["model_type"],
                         "concept_set": pick["concept_set"],
                         "task": pick["task"],
-                        "metric_summary": f"{pick['concept_set']} · {pick['model_type']}",
+                        "input_sr": int(pick.get("input_sr", 100)),
+                        "metric_summary": f"{pick['concept_set']} · {pick['model_type']} ({pick.get('input_sr', 100)} Hz)",
                         "detail": "Selected from available checkpoints (no summary.json entry).",
-                        "is_interpretable": pick["model_type"] in {"cbm_detached", "cbm_joint", "cem"},
+                        "is_interpretable": pick["model_type"] in {"cbm_sequential", "cbm_independent", "cbm_joint", "cem"},
                     }
                 )
         return fallback
@@ -1018,7 +1139,7 @@ def compute_best_models(
         if ood_auc is not None:
             sum_parts.append(f"OOD {ood_auc:.4f}")
 
-        det_parts = [f"{m['concept_set']} · {m['model_type']}"]
+        det_parts = [f"{m['concept_set']} · {m['model_type']} · {int(m.get('input_sr', 100))} Hz"]
         if c_auc is not None:
             det_parts.append(f"0_clean {c_auc:.4f}")
         if con_r is not None:
@@ -1033,9 +1154,10 @@ def compute_best_models(
             "model_type": m["model_type"],
             "concept_set": m["concept_set"],
             "task": m["task"],
+            "input_sr": int(m.get("input_sr", 100)),
             "metric_summary": " · ".join(sum_parts),
             "detail": " · ".join(det_parts),
-            "is_interpretable": m["model_type"] in {"cbm_detached", "cbm_joint", "cem"},
+            "is_interpretable": m["model_type"] in {"cbm_sequential", "cbm_independent", "cbm_joint", "cem"},
         }
 
     all_runs = list(runs_by_name.values())
@@ -1059,17 +1181,31 @@ def compute_best_models(
             picked_names.add(best_cem["run_name"])
             out.append(_make_entry(f"{tgroup}_cem", tgroup, f"Best {task_titles[tgroup]} CEM", "Top CEM", best_cem))
 
-        det_runs = [r for r in t_runs if r.get("model_type") == "cbm_detached"]
-        if det_runs:
-            best_det = max(det_runs, key=_auroc)
-            picked_names.add(best_det["run_name"])
+        seq_runs = [r for r in t_runs if r.get("model_type") == "cbm_sequential"]
+        if seq_runs:
+            best_seq = max(seq_runs, key=_auroc)
+            picked_names.add(best_seq["run_name"])
             out.append(
                 _make_entry(
-                    f"{tgroup}_cbm_detached",
+                    f"{tgroup}_cbm_sequential",
                     tgroup,
-                    f"Faithful {task_titles[tgroup]} CBM",
+                    f"Sequential {task_titles[tgroup]} CBM",
                     "Zero Leakage",
-                    best_det,
+                    best_seq,
+                )
+            )
+
+        ind_runs = [r for r in t_runs if r.get("model_type") == "cbm_independent"]
+        if ind_runs:
+            best_ind = max(ind_runs, key=_auroc)
+            picked_names.add(best_ind["run_name"])
+            out.append(
+                _make_entry(
+                    f"{tgroup}_cbm_independent",
+                    tgroup,
+                    f"Independent {task_titles[tgroup]} CBM",
+                    "GT Stage 2",
+                    best_ind,
                 )
             )
 
@@ -1090,7 +1226,7 @@ def compute_best_models(
         # Include best OOD CEM/CBM if different from the PTB-XL winner
         ood_cands = [
             r for r in t_runs
-            if r.get("model_type") in {"cem", "cbm_detached", "cbm_joint"} and _ood_auroc(r) is not None
+            if r.get("model_type") in {"cem", "cbm_sequential", "cbm_independent", "cbm_joint"} and _ood_auroc(r) is not None
         ]
         if ood_cands:
             best_ood = max(ood_cands, key=lambda r: _ood_auroc(r) or -1.0)
@@ -1103,6 +1239,26 @@ def compute_best_models(
                         f"Best OOD {task_titles[tgroup]}",
                         "Top OOD",
                         best_ood,
+                    )
+                )
+
+        # Include best 500 Hz interpretable run if present and distinct
+        hz500_cands = [
+            r for r in t_runs
+            if int(r.get("input_sr", present.get(r["run_name"], {}).get("input_sr", 100))) == 500
+            and r.get("model_type") in {"cem", "cbm_sequential", "cbm_independent", "cbm_joint"}
+        ]
+        if hz500_cands:
+            best_500 = max(hz500_cands, key=_auroc)
+            if best_500["run_name"] not in picked_names:
+                picked_names.add(best_500["run_name"])
+                out.append(
+                    _make_entry(
+                        f"{tgroup}_best_500hz",
+                        tgroup,
+                        f"Best 500 Hz {task_titles[tgroup]}",
+                        "500 Hz",
+                        best_500,
                     )
                 )
 
@@ -1123,10 +1279,18 @@ def _resolve_model_entry(
         for m in models:
             if m["run_name"] == run_name:
                 return m
+        if "cbm_detached" in run_name:
+            alias_name = run_name.replace("cbm_detached", "cbm_sequential")
+            for m in models:
+                if m["run_name"] == alias_name:
+                    return m
         raise HTTPException(
             status_code=404,
             detail=f"Model run '{run_name}' not found. Available: {[m['run_name'] for m in models]}",
         )
+
+    if model_type == "cbm_detached":
+        model_type = "cbm_sequential"
 
     filtered = models
     if task:
@@ -1205,8 +1369,23 @@ def _extract_concept_weights(
     K = model.schema.num_concepts
     W = model.task_head.classifier.weight.detach().float().cpu().numpy()  # (C, in_dim)
 
-    if model.model_type in {"cbm_detached", "cbm_joint"}:
-        return W.T  # (K, C)
+    if model.model_type in {"cbm_sequential", "cbm_independent", "cbm_joint"}:
+        n_angles = len(model.schema.angle_indices)
+        if W.shape[1] == K:
+            return W.T  # (K, C)
+        if W.shape[1] == K + n_angles:
+            out_lin = np.zeros((K, model.num_classes), dtype=np.float32)
+            col_idx = 0
+            for k, spec in enumerate(model.schema.specs):
+                if spec.kind == "angle_deg":
+                    ck = float(c_act_np[k]) if (c_act_np is not None and k < len(c_act_np)) else 0.0
+                    out_lin[k] = W[:, col_idx] * math.cos(ck) - W[:, col_idx + 1] * math.sin(ck)
+                    col_idx += 2
+                else:
+                    out_lin[k] = W[:, col_idx]
+                    col_idx += 1
+            return out_lin
+        return None
 
     if model.model_type == "cem" and "cem_c_pos" in det_out and "cem_c_neg" in det_out and c_act_np is not None:
         assert model.cem_layer is not None
@@ -1223,6 +1402,8 @@ def _extract_concept_weights(
             if is_prob:
                 dgate = 1.0
                 de_dc = dgate * (c_pos[k] - c_neg[k])
+            elif spec.kind == "angle_deg":
+                de_dc = (-0.5 * math.sin(ck)) * (c_pos[k] - c_neg[k]) + math.cos(ck) * w_cont[k]
             else:
                 gate = 1.0 / (1.0 + math.exp(-max(-40.0, min(40.0, ck))))
                 dgate = gate * (1.0 - gate)
@@ -1343,6 +1524,7 @@ def _build_infer_payload(
         "model_type": model.model_type,
         "concept_set": schema.name if schema is not None else "none",
         "task": model.task,
+        "input_sr": int(getattr(model, "input_sr", 100)),
         "num_classes": len(class_names),
         "class_names": class_names,
         "conditions": conditions_list,
@@ -1612,7 +1794,8 @@ def infer(req: InferRequest):
         c_gt_mask = schema.slice_canonical(c_mask_91)
         c_gt_norm = norm.transform(c_gt_raw, c_gt_mask)
 
-    x = torch.from_numpy(sig).unsqueeze(0).to(DEVICE)
+    sig_in = _load_signal_for_model(ds.dataset_id, req.idx, sig, getattr(model, "input_sr", 100))
+    x = torch.from_numpy(sig_in).unsqueeze(0).to(DEVICE)
     model.eval()
     det_out = model(x, mc_dropout=False)
     mc_out = model.predict_with_mc_uncertainty(x, n_mc=max(1, int(req.n_mc)))
@@ -1695,7 +1878,8 @@ def intervene(req: InterveneRequest):
         c_gt_mask = schema.slice_canonical(c_mask_91)
         c_gt_norm = norm.transform(c_gt_raw, c_gt_mask)
 
-    x = torch.from_numpy(sig).unsqueeze(0).to(DEVICE)
+    sig_in = _load_signal_for_model(ds.dataset_id, req.idx, sig, getattr(model, "input_sr", 100))
+    x = torch.from_numpy(sig_in).unsqueeze(0).to(DEVICE)
     model.eval()
     base_det = model(x, mc_dropout=False)
     base_mc = model.predict_with_mc_uncertainty(x, n_mc=1)
@@ -1840,6 +2024,10 @@ def _cem_embedding_k(
 ) -> np.ndarray:
     if kind in {"presence", "binary"}:
         return val_norm * c_pos_k + (1.0 - val_norm) * c_neg_k
+    if kind == "angle_deg":
+        theta = float(val_norm)
+        g = 0.5 * (1.0 + math.cos(theta))
+        return g * c_pos_k + (1.0 - g) * c_neg_k + math.sin(theta) * w_cont_k
     g = 1.0 / (1.0 + math.exp(-max(-40.0, min(40.0, float(val_norm)))))
     return g * c_pos_k + (1.0 - g) * c_neg_k + float(val_norm) * w_cont_k
 
@@ -1883,7 +2071,8 @@ def run_counterfactual(req: CounterfactualRequest):
         c_gt_mask = schema.slice_canonical(c_mask_91)
         c_gt_norm = norm.transform(c_gt_raw, c_gt_mask)
 
-    x = torch.from_numpy(sig).unsqueeze(0).to(DEVICE)
+    sig_in = _load_signal_for_model(ds.dataset_id, req.idx, sig, getattr(model, "input_sr", 100))
+    x = torch.from_numpy(sig_in).unsqueeze(0).to(DEVICE)
     model.eval()
     base_det = model(x, mc_dropout=False)
     base_mc = model.predict_with_mc_uncertainty(x, n_mc=1)
@@ -2033,6 +2222,14 @@ def run_counterfactual(req: CounterfactualRequest):
 
         max_steps = max(1, min(24, int(req.max_concepts)))
         probe_mask = np.ones(schema.num_concepts, dtype=np.float32)
+        n_angles = len(schema.angle_indices)
+        has_lin_angles = (not is_cem) and n_angles > 0 and W_np.shape[1] == (schema.num_concepts + n_angles)
+        lin_col_of_k: List[int] = []
+        col_cursor = 0
+        for s in schema.specs:
+            lin_col_of_k.append(col_cursor)
+            col_cursor += 2 if (has_lin_angles and s.kind == "angle_deg") else 1
+
         for _step in range(max_steps):
             if (sign > 0 and cur_p >= goal) or (sign < 0 and cur_p <= goal):
                 break
@@ -2049,7 +2246,7 @@ def run_counterfactual(req: CounterfactualRequest):
                 if spec.kind in {"presence", "binary"}:
                     cands = [(0.0, 0.0), (1.0, 1.0)]
                 elif spec.kind == "angle_deg":
-                    cands = [(-135.0, -135.0 * math.pi / 180.0), (135.0, 135.0 * math.pi / 180.0)]
+                    cands = [(-135.0, -135.0 * math.pi / 180.0), (0.0, 0.0), (135.0, 135.0 * math.pi / 180.0)]
                 else:
                     mu_k = float(norm.mean_[k])
                     sd_k = max(float(norm.std_[k]), 1e-6)
@@ -2073,8 +2270,20 @@ def run_counterfactual(req: CounterfactualRequest):
                             best_gain = gain
                             best_name = spec.name
                             best_raw = cand_r
+                elif has_lin_angles and spec.kind == "angle_deg":
+                    col_k = lin_col_of_k[k]
+                    w_sin = float(W_np[ci, col_k])
+                    w_cos = float(W_np[ci, col_k + 1])
+                    cur_s, cur_co = math.sin(cur_ck), math.cos(cur_ck)
+                    for cand_r, cand_n in cands:
+                        gain = sign * (w_sin * (math.sin(cand_n) - cur_s) + w_cos * (math.cos(cand_n) - cur_co))
+                        if gain > best_gain:
+                            best_gain = gain
+                            best_name = spec.name
+                            best_raw = cand_r
                 else:
-                    w_k = float(W_np[ci, k])
+                    col_k = lin_col_of_k[k]
+                    w_k = float(W_np[ci, col_k]) if col_k < W_np.shape[1] else 0.0
                     for cand_r, cand_n in cands:
                         gain = sign * w_k * (cand_n - cur_ck)
                         if gain > best_gain:
@@ -2194,6 +2403,7 @@ def benchmarks():
         return _PRECALC_BACKEND.get_benchmarks()
     summary, summary_source = _load_summary_with_source()
     concept_pruning, pruning_source = _load_pruning_with_source()
+    concept_task_relationships, relationships_source = _load_relationships_with_source()
     zenodo_audit = _read_json_if_exists(
         REPO_ROOT / "runs" / "validation" / "zenodo_extractor_audit" / "summary.json"
     )
@@ -2205,5 +2415,7 @@ def benchmarks():
         "pruning_source": pruning_source,
         "sota_baselines": SOTA_BASELINES,
         "concept_relations": extract_concept_relations(RUNS_DIR),
+        "concept_task_relationships": concept_task_relationships,
+        "relationships_source": relationships_source,
         "figures": _list_available_figures(ASSETS_DIR),
     }

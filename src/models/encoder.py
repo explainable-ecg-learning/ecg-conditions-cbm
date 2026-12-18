@@ -118,7 +118,7 @@ class AttentionPool1D(nn.Module):
 
 
 class SEResNet1D(nn.Module):
-    """Calibrated-mV 12-lead ECG encoder `(B, 12, 1000) -> z in R^{512}` (for base_channels=64).
+    """Calibrated-mV 12-lead ECG encoder ``(B, 12, 1000|5000) -> z in R^{512}`` (for base_channels=64).
 
     Operates directly on calibrated physical mV signals with zero per-record z-normalization.
     """
@@ -129,19 +129,35 @@ class SEResNet1D(nn.Module):
         base_channels: int = 64,
         dropout: float = 0.2,
         mc_dropout_rate: float = 0.1,
+        input_sr: int = 100,
     ) -> None:
         super().__init__()
         self.in_channels = int(in_channels)
         self.base_channels = int(base_channels)
         self.latent_dim = int(base_channels * 8)
         self.mc_dropout_rate = float(mc_dropout_rate)
+        self.input_sr = int(input_sr)
 
         c1 = self.base_channels
         c2 = self.base_channels * 2
         c3 = self.base_channels * 4
         c4 = self.base_channels * 8
 
-        self.stem = MultiScaleStem1D(self.in_channels, c1, kernel_sizes=(5, 11, 21))
+        if self.input_sr == 500:
+            # 8x high-resolution temporal stem (T=5000 -> 625) matching physical receptive field
+            self.stem: nn.Module = nn.Sequential(
+                MultiScaleStem1D(self.in_channels, c1, kernel_sizes=(15, 31, 61)),
+                nn.Conv1d(c1, c1, kernel_size=15, stride=2, padding=7, bias=False),
+                nn.BatchNorm1d(c1),
+                nn.GELU(),
+                nn.Conv1d(c1, c1, kernel_size=9, stride=2, padding=4, bias=False),
+                nn.BatchNorm1d(c1),
+                nn.GELU(),
+            )
+        elif self.input_sr == 100:
+            self.stem = MultiScaleStem1D(self.in_channels, c1, kernel_sizes=(5, 11, 21))
+        else:
+            raise ValueError(f"Unsupported input_sr={self.input_sr}; expected 100 or 500.")
         self.stage1 = nn.Sequential(
             ResBlock1D(c1, c1, stride=1, dropout=dropout * 0.5),
             ResBlock1D(c1, c1, stride=1, dropout=dropout * 0.5),

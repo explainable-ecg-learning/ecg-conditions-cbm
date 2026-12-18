@@ -64,7 +64,7 @@ class TestConceptPruning(unittest.TestCase):
         self.assertGreater(float(m1["test_macro_auroc"]), 0.90)
 
         # Verify serialization & pruning figure rendering (single-run no-OOD fallback & multi-run w/ OOD)
-        res["run_name"] = "superdiagnostic_clinical_12lead_cbm_detached"
+        res["run_name"] = "superdiagnostic_clinical_12lead_cbm_sequential"
         res["task"] = "superdiagnostic"
         res["concept_set"] = "clinical_12lead"
         with tempfile.TemporaryDirectory() as tmp:
@@ -81,7 +81,7 @@ class TestConceptPruning(unittest.TestCase):
             res_ood["minimum_sets"]["delta_0_010"]["best"]["ood"] = {"macro_avg_auroc": 0.89, "macro_avg_f1": 0.70}
             res_ood["minimum_sets"]["delta_0_020"]["best"]["ood"] = {"macro_avg_auroc": 0.88, "macro_avg_f1": 0.69}
             res_ood2 = json.loads(json.dumps(res_ood))
-            res_ood2["run_name"] = "rhythm_hybrid_cbm_detached"
+            res_ood2["run_name"] = "rhythm_hybrid_cbm_sequential"
             res_ood2["task"] = "rhythm"
             res_ood2["concept_set"] = "hybrid"
             multi_jp = tmp_dir / "concept_pruning_multi.json"

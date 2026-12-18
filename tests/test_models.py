@@ -7,7 +7,7 @@ import unittest
 import torch
 
 from src.concepts.schema import get_concept_schema
-from src.models.cbm import MODEL_TYPES, ECGConditionModel
+from src.models.cbm import MODEL_TYPES, ECGConditionModel, normalize_model_type
 from src.models.encoder import SEResNet1D
 from src.models.losses import ConditionCBMLoss, compute_pos_weight
 from src.utils import get_task_class_names
@@ -71,19 +71,22 @@ class TestModelsAndLosses(unittest.TestCase):
                         self.assertIn("cem_c_neg", out)
                         self.assertIn("cem_mixed", out)
 
-    def test_cbm_detached_stops_task_gradients(self) -> None:
+    def test_cbm_sequential_stops_task_gradients(self) -> None:
         schema = get_concept_schema("clinical_12lead", task="superdiagnostic")
-        model = ECGConditionModel("cbm_detached", schema, task="superdiagnostic", num_classes=5, base_channels=16)
-        x = torch.randn(4, 12, 1000)
-        out = model(x)
-        loss = out["task_logits"].sum()
-        loss.backward()
-        self.assertIsNotNone(model.task_head.classifier.weight.grad)
-        for p in model.encoder.parameters():
-            self.assertTrue(p.grad is None or torch.all(p.grad == 0))
-        assert model.concept_head is not None
-        for p in model.concept_head.parameters():
-            self.assertTrue(p.grad is None or torch.all(p.grad == 0))
+        for mtype in ("cbm_independent", "cbm_sequential"):
+            model = ECGConditionModel(mtype, schema, task="superdiagnostic", num_classes=5, base_channels=16)
+            x = torch.randn(4, 12, 1000)
+            out = model(x)
+            loss = out["task_logits"].sum()
+            loss.backward()
+            self.assertIsNotNone(model.task_head.classifier.weight.grad)
+            for p in model.encoder.parameters():
+                self.assertTrue(p.grad is None or torch.all(p.grad == 0))
+            assert model.concept_head is not None
+            for p in model.concept_head.parameters():
+                self.assertTrue(p.grad is None or torch.all(p.grad == 0))
+            c_fake = torch.zeros(2, schema.num_concepts)
+            self.assertEqual(model.predict_from_concepts(c_fake).shape, (2, 5))
 
     def test_hybrid_binary_loss_periodic_angle_and_pos_weight_cap(self) -> None:
         schema = get_concept_schema("hybrid", task="superdiagnostic")
@@ -160,6 +163,67 @@ class TestModelsAndLosses(unittest.TestCase):
         self.assertFalse(cem.training)
         self.assertEqual(tuple(mc["task_probs"].shape), (2, 5))
         self.assertGreater(float(mc["task_epistemic_std"].max().item()), 0.0)
+
+    def test_circular_angles_mask_detach_500hz_and_alias(self) -> None:
+        self.assertEqual(normalize_model_type("cbm_detached"), "cbm_sequential")
+        self.assertEqual(normalize_model_type("cbm_sequential"), "cbm_sequential")
+        schema = get_concept_schema("clinical_12lead", task="superdiagnostic")
+        ang_idx = schema.index("QRS_axis_deg")
+
+        # 500 Hz encoder shape + cbm_detached legacy alias + linear (sin, cos) expansion continuity at +-180 deg
+        seq_500 = ECGConditionModel(
+            "cbm_detached", schema, task="superdiagnostic", num_classes=5, base_channels=16, input_sr=500
+        )
+        self.assertEqual(seq_500.model_type, "cbm_sequential")
+        self.assertEqual(seq_500.task_head.in_dim, schema.num_concepts + len(schema.angle_indices))
+        x500 = torch.randn(2, 12, 5000)
+        out500 = seq_500(x500)
+        self.assertEqual(tuple(out500["task_logits"].shape), (2, 5))
+        self.assertEqual(tuple(out500["angle_vec"].shape), (2, len(schema.angle_indices), 2))
+
+        c_pos179 = torch.zeros(1, schema.num_concepts)
+        c_neg179 = torch.zeros(1, schema.num_concepts)
+        c_pos179[0, ang_idx] = math.radians(179.9)
+        c_neg179[0, ang_idx] = math.radians(-179.9)
+        diff_lin = (seq_500.predict_from_concepts(c_pos179) - seq_500.predict_from_concepts(c_neg179)).abs().max().item()
+        self.assertLess(diff_lin, 0.02)
+
+        # CEM periodic angle mixing continuity across +-180 deg + unit-circle loss term
+        cem = ECGConditionModel("cem", schema, task="superdiagnostic", num_classes=5, base_channels=16)
+        cem.eval()
+        out_cem = cem(torch.randn(1, 12, 1000))
+        diff_cem = (
+            cem.predict_from_concepts(c_pos179, out_cem["cem_c_pos"], out_cem["cem_c_neg"])
+            - cem.predict_from_concepts(c_neg179, out_cem["cem_c_pos"], out_cem["cem_c_neg"])
+        ).abs().max().item()
+        self.assertLess(diff_cem, 0.05)
+
+        loss_fn = ConditionCBMLoss(schema)
+        c_gt = torch.zeros(1, schema.num_concepts)
+        c_msk = torch.zeros(1, schema.num_concepts)
+        c_msk[0, ang_idx] = 1.0
+        loss_unit = loss_fn.compute_concept_loss(
+            out_cem["concept_raw"],
+            out_cem["concept_act"],
+            out_cem["concept_logvar"],
+            c_gt,
+            c_msk,
+            angle_vec=out_cem["angle_vec"],
+        )
+        self.assertTrue(torch.isfinite(loss_unit).item())
+
+        # Unobserved (mask == 0) concept slots must block task gradient flow in cbm_joint and cem
+        for mtype in ("cbm_joint", "cem"):
+            m = ECGConditionModel(mtype, schema, task="superdiagnostic", num_classes=5, base_channels=16)
+            m.train()
+            x100 = torch.randn(2, 12, 1000)
+            gt = torch.zeros(2, schema.num_concepts)
+            all_unobs = torch.zeros(2, schema.num_concepts)
+            out_u = m(x100, gt_concepts=gt, gt_mask=all_unobs, rand_int_prob=0.25)
+            out_u["task_logits"].sum().backward()
+            assert m.concept_head is not None
+            for p in m.concept_head.parameters():
+                self.assertTrue(p.grad is None or torch.all(p.grad == 0))
 
 
 if __name__ == "__main__":

@@ -41,7 +41,7 @@ from explorer.app import (  # noqa: E402
     compute_best_models,
 )
 from explorer.precalc_backend import solve_counterfactual_np  # noqa: E402
-from src.concepts.schema import ConceptNormalizer  # noqa: E402
+from src.concepts.schema import ConceptNormalizer, collapse_linear_weights_to_concepts  # noqa: E402
 from src.evaluate import load_checkpoint_model  # noqa: E402
 from src.utils import (  # noqa: E402
     CANONICAL_LEADS,
@@ -64,6 +64,13 @@ def _auto_detect_cache_dir() -> Path:
     if (full_dir / "ptbxl_test.h5").exists():
         return full_dir
     return REPO_ROOT / "data" / "cache" / "dev"
+
+
+def _auto_detect_cache_dir_500hz(base_dir: Path) -> Optional[Path]:
+    cand = base_dir.parent / f"{base_dir.name}_500hz"
+    if (cand / "ptbxl_test.h5").exists():
+        return cand
+    return None
 
 
 def _auto_detect_runs_dir() -> Path:
@@ -251,19 +258,36 @@ def _js_eval_head(
         e_parts = []
         for k in range(K):
             val = float(c_vec[k])
-            if specs[k]["kind"] in {"presence", "binary"}:
+            kind_k = specs[k]["kind"]
+            if kind_k in {"presence", "binary"}:
                 gate = val
                 cont = 0.0
+            elif kind_k == "angle_deg":
+                gate = 0.5 * (1.0 + math.cos(val))
+                cont = math.sin(val)
             else:
                 gate = 1.0 / (1.0 + math.exp(-max(-40.0, min(40.0, val))))
                 cont = val
             e_k = gate * c_pos[k] + (1.0 - gate) * c_neg[k] + cont * w_cont[k]
             e_parts.append(e_k)
         feat = np.concatenate(e_parts, axis=0)
+        w = np.asarray(head["task_w"], dtype=np.float64)
     else:
-        feat = np.asarray(c_vec, dtype=np.float64)
+        w = np.asarray(head["task_w"], dtype=np.float64)
+        n_angles = sum(1 for s in specs if s["kind"] == "angle_deg")
+        if n_angles > 0 and w.shape[1] == K + n_angles:
+            parts: List[float] = []
+            for k in range(K):
+                val = float(c_vec[k])
+                if specs[k]["kind"] == "angle_deg":
+                    parts.append(math.sin(val))
+                    parts.append(math.cos(val))
+                else:
+                    parts.append(val)
+            feat = np.asarray(parts, dtype=np.float64)
+        else:
+            feat = np.asarray(c_vec, dtype=np.float64)
 
-    w = np.asarray(head["task_w"], dtype=np.float64)
     b = np.asarray(head["task_b"], dtype=np.float64)
     logits = w @ feat + b
     probs = 1.0 / (1.0 + np.exp(-np.clip(logits, -40.0, 40.0)))
@@ -303,6 +327,11 @@ def _verify_linear_parity(
     for k, s in enumerate(specs):
         if s["kind"] == "continuous":
             c_int[k] = 1.25 if c_base[k] <= 0.0 else -1.25
+            mask[k] = 1.0
+            break
+    for k, s in enumerate(specs):
+        if s["kind"] == "angle_deg":
+            c_int[k] = 1.75 if c_base[k] <= 0.0 else -1.75
             mask[k] = 1.0
             break
 
@@ -448,6 +477,7 @@ def _load_json_if_exists(path: Path) -> Optional[Any]:
 
 def build_vercel_bundle(
     cache_dir: Optional[Path] = None,
+    cache_dir_500hz: Optional[Path] = None,
     runs_dir: Optional[Path] = None,
     out_dir: Path = REPO_ROOT / "explorer" / "vercel",
     n_ptbxl: int = 24,
@@ -476,6 +506,7 @@ def build_vercel_bundle(
         return out_dir
 
     cache_dir = cache_dir or _auto_detect_cache_dir()
+    cache_dir_500hz = cache_dir_500hz or _auto_detect_cache_dir_500hz(cache_dir)
     runs_dir = runs_dir or _auto_detect_runs_dir()
     run_dirs = _discover_run_dirs(runs_dir)
     if not run_dirs:
@@ -483,15 +514,18 @@ def build_vercel_bundle(
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print("=== Building Chunked Precalculated Explorer Bundle ===")
-    print(f"  cache_dir : {cache_dir}")
-    print(f"  runs_dir  : {runs_dir} ({len(run_dirs)} runs)")
-    print(f"  out_dir   : {out_dir}")
-    print(f"  device    : {device}")
+    print(f"  cache_dir       : {cache_dir}")
+    print(f"  cache_dir_500hz : {cache_dir_500hz}")
+    print(f"  runs_dir        : {runs_dir} ({len(run_dirs)} runs)")
+    print(f"  out_dir         : {out_dir}")
+    print(f"  device          : {device}")
 
-    # 1. Read curated records once and stack (N, 12, 1000) waveform tensor
+    # 1. Read curated records once and stack (N, 12, 1000) (+ optional 500 Hz (N, 12, 5000)) waveform tensors
     datasets_meta: List[Dict[str, Any]] = []
     records_out: List[Dict[str, Any]] = []
     signals_raw_list: List[np.ndarray] = []
+    signals_500_list: List[np.ndarray] = []
+    have_all_500 = cache_dir_500hz is not None
 
     for ds_id, ds_label, is_ood, short_id in DATASET_DEFS:
         h5_path = cache_dir / f"{ds_id}.h5"
@@ -503,82 +537,100 @@ def build_vercel_bundle(
             else _select_ptbxl_indices(h5_path, n_ptbxl)
         )
 
-        with h5py.File(h5_path, "r") as f:
-            n_clean_sel = sum(int(f["is_clean"][i]) == 1 for i in indices)
-            datasets_meta.append(
-                {
-                    "id": ds_id,
-                    "short_id": short_id,
-                    "label": ds_label,
-                    "n_records": len(indices),
-                    "n_clean": n_clean_sel,
-                    "is_ood": is_ood,
-                }
-            )
-            for idx in indices:
-                sig = f["signals"][idx].astype(np.float32)
-                raw91 = f["concepts_raw"][idx].astype(np.float32)
-                msk91 = f["concept_mask"][idx].astype(np.float32)
-                is_clean_val = int(f["is_clean"][idx])
-                severity_val = int(f["severity"][idx])
+        h5_500_file = None
+        if have_all_500 and cache_dir_500hz is not None and (cache_dir_500hz / f"{ds_id}.h5").exists():
+            h5_500_file = h5py.File(cache_dir_500hz / f"{ds_id}.h5", "r")
+        else:
+            have_all_500 = False
 
-                ys_super = f["y_super"][idx].astype(int)
-                ms_super = f["mask_super"][idx].astype(int)
-                ys_sub = f["y_sub"][idx].astype(int)
-                ms_sub = f["mask_sub"][idx].astype(int)
-                ys_rhy = f["y_rhythm"][idx].astype(int)
-                ms_rhy = f["mask_rhythm"][idx].astype(int)
-
-                rec_id_raw = f["record_id"][idx]
-                rec_id = rec_id_raw.decode("utf-8") if isinstance(rec_id_raw, bytes) else str(rec_id_raw)
-                pat_id = ""
-                if "patient_id" in f:
-                    p_raw = f["patient_id"][idx]
-                    pat_id = p_raw.decode("utf-8") if isinstance(p_raw, bytes) else str(p_raw)
-
-                superclasses = [SUPERCLASS_NAMES[j] for j in range(len(SUPERCLASS_NAMES)) if ms_super[j] > 0 and ys_super[j] > 0]
-                subclasses = [SUBCLASS_NAMES[j] for j in range(len(SUBCLASS_NAMES)) if ms_sub[j] > 0 and ys_sub[j] > 0]
-                rhythms = [RHYTHM_NAMES[j] for j in range(len(RHYTHM_NAMES)) if ms_rhy[j] > 0 and ys_rhy[j] > 0]
-
-                signals_raw_list.append(sig)
-                records_out.append(
+        try:
+            with h5py.File(h5_path, "r") as f:
+                n_clean_sel = sum(int(f["is_clean"][i]) == 1 for i in indices)
+                datasets_meta.append(
                     {
-                        "dataset": ds_id,
+                        "id": ds_id,
                         "short_id": short_id,
-                        "idx": int(idx),
-                        "record_id": rec_id,
-                        "patient_id": pat_id,
-                        "source_dataset": short_id,
-                        "fs": 100,
-                        "leads": list(CANONICAL_LEADS),
-                        "signal": _round_list(sig, 4),
-                        "is_clean": is_clean_val,
-                        "severity": severity_val,
-                        "superclasses": superclasses,
-                        "subclasses": subclasses,
-                        "rhythms": rhythms,
-                        "targets": {
-                            "superdiagnostic": ys_super.tolist(),
-                            "subdiagnostic": ys_sub.tolist(),
-                            "rhythm": ys_rhy.tolist(),
-                        },
-                        "target_masks": {
-                            "superdiagnostic": ms_super.tolist(),
-                            "subdiagnostic": ms_sub.tolist(),
-                            "rhythm": ms_rhy.tolist(),
-                        },
-                        "concepts_raw_91": _round_list(raw91, 4),
-                        "concept_mask_91": _round_list(msk91, 1),
-                        "predictions": {},
-                        "precalc_counterfactuals": {},
+                        "label": ds_label,
+                        "n_records": len(indices),
+                        "n_clean": n_clean_sel,
+                        "is_ood": is_ood,
                     }
                 )
+                for idx in indices:
+                    sig = f["signals"][idx].astype(np.float32)
+                    if h5_500_file is not None:
+                        signals_500_list.append(h5_500_file["signals"][idx].astype(np.float32))
+                    raw91 = f["concepts_raw"][idx].astype(np.float32)
+                    msk91 = f["concept_mask"][idx].astype(np.float32)
+                    is_clean_val = int(f["is_clean"][idx])
+                    severity_val = int(f["severity"][idx])
+
+                    ys_super = f["y_super"][idx].astype(int)
+                    ms_super = f["mask_super"][idx].astype(int)
+                    ys_sub = f["y_sub"][idx].astype(int)
+                    ms_sub = f["mask_sub"][idx].astype(int)
+                    ys_rhy = f["y_rhythm"][idx].astype(int)
+                    ms_rhy = f["mask_rhythm"][idx].astype(int)
+
+                    rec_id_raw = f["record_id"][idx]
+                    rec_id = rec_id_raw.decode("utf-8") if isinstance(rec_id_raw, bytes) else str(rec_id_raw)
+                    pat_id = ""
+                    if "patient_id" in f:
+                        p_raw = f["patient_id"][idx]
+                        pat_id = p_raw.decode("utf-8") if isinstance(p_raw, bytes) else str(p_raw)
+
+                    superclasses = [SUPERCLASS_NAMES[j] for j in range(len(SUPERCLASS_NAMES)) if ms_super[j] > 0 and ys_super[j] > 0]
+                    subclasses = [SUBCLASS_NAMES[j] for j in range(len(SUBCLASS_NAMES)) if ms_sub[j] > 0 and ys_sub[j] > 0]
+                    rhythms = [RHYTHM_NAMES[j] for j in range(len(RHYTHM_NAMES)) if ms_rhy[j] > 0 and ys_rhy[j] > 0]
+
+                    signals_raw_list.append(sig)
+                    records_out.append(
+                        {
+                            "dataset": ds_id,
+                            "short_id": short_id,
+                            "idx": int(idx),
+                            "record_id": rec_id,
+                            "patient_id": pat_id,
+                            "source_dataset": short_id,
+                            "fs": 100,
+                            "leads": list(CANONICAL_LEADS),
+                            "signal": _round_list(sig, 4),
+                            "is_clean": is_clean_val,
+                            "severity": severity_val,
+                            "superclasses": superclasses,
+                            "subclasses": subclasses,
+                            "rhythms": rhythms,
+                            "targets": {
+                                "superdiagnostic": ys_super.tolist(),
+                                "subdiagnostic": ys_sub.tolist(),
+                                "rhythm": ys_rhy.tolist(),
+                            },
+                            "target_masks": {
+                                "superdiagnostic": ms_super.tolist(),
+                                "subdiagnostic": ms_sub.tolist(),
+                                "rhythm": ms_rhy.tolist(),
+                            },
+                            "concepts_raw_91": _round_list(raw91, 4),
+                            "concept_mask_91": _round_list(msk91, 1),
+                            "predictions": {},
+                            "precalc_counterfactuals": {},
+                        }
+                    )
+        finally:
+            if h5_500_file is not None:
+                h5_500_file.close()
 
     if not records_out:
         raise RuntimeError(f"No HDF5 datasets found under {cache_dir}")
 
     x_all = torch.from_numpy(np.stack(signals_raw_list, axis=0)).to(device)
     sig0 = signals_raw_list[0]
+    x_all_500 = (
+        torch.from_numpy(np.stack(signals_500_list, axis=0)).to(device)
+        if have_all_500 and len(signals_500_list) == len(signals_raw_list)
+        else None
+    )
+    sig0_500 = signals_500_list[0] if x_all_500 is not None else None
 
     # 2. Load each checkpoint one at a time, run one batched pass across all N records, and release VRAM
     canon_norm_path = cache_dir / "normalizer_91.json"
@@ -588,28 +640,44 @@ def build_vercel_bundle(
 
     for rdir in run_dirs:
         model, cfg, norm, class_names, val_thresholds = load_checkpoint_model(rdir, device)
+        model_sr = int(getattr(model, "input_sr", 100))
+        if model_sr == 500:
+            if x_all_500 is None or sig0_500 is None:
+                raise FileNotFoundError(
+                    f"Checkpoint '{rdir.name}' requires 500 Hz signals, but --cache-dir-500hz was missing/incomplete."
+                )
+            x_in, sig0_in = x_all_500, sig0_500
+        else:
+            x_in, sig0_in = x_all, sig0
         schema = model.schema
         if schema is not None and norm is None and canon_norm is not None:
             norm = canon_norm.slice_to_schema(schema)
         head_dict = _export_head(model)
         cset_name = schema.name if schema is not None else str(cfg.get("concepts", {}).get("concept_set", "none"))
         if (
-            model.model_type in {"cbm_detached", "cbm_joint"}
+            model.model_type in {"cbm_sequential", "cbm_independent", "cbm_joint"}
             and model.task_head.hidden_dim == 0
             and schema is not None
         ):
             w_tensor = model.task_head.classifier.weight.detach().float().cpu().numpy()
-            if w_tensor.ndim == 2 and w_tensor.shape[1] == schema.num_concepts:
+            n_angles = len(schema.angle_indices)
+            if w_tensor.ndim == 2 and w_tensor.shape[1] in {schema.num_concepts, schema.num_concepts + n_angles}:
+                w_collapsed = (
+                    collapse_linear_weights_to_concepts(w_tensor, schema.specs, signed=True)
+                    if w_tensor.shape[1] != schema.num_concepts
+                    else w_tensor
+                )
                 concept_relations.append(
                     {
                         "run_name": rdir.name,
                         "task": model.task,
                         "concept_set": cset_name,
                         "model_type": model.model_type,
+                        "input_sr": model_sr,
                         "class_names": list(class_names),
                         "concept_names": [s.name for s in schema.specs],
                         "concept_groups": [s.group for s in schema.specs],
-                        "weights": _round_list(w_tensor, 4),
+                        "weights": _round_list(w_collapsed, 4),
                     }
                 )
         meta = {
@@ -617,6 +685,7 @@ def build_vercel_bundle(
             "model_type": model.model_type,
             "concept_set": cset_name,
             "task": model.task,
+            "input_sr": model_sr,
             "num_classes": len(class_names),
             "class_names": list(class_names),
             "val_thresholds": [round(float(t), 4) for t in val_thresholds],
@@ -638,13 +707,13 @@ def build_vercel_bundle(
             ),
             "head": head_dict,
         }
-        batch_preds = _infer_batch_for_model(model=model, x_all=x_all, class_names=class_names, n_mc=10)
+        batch_preds = _infer_batch_for_model(model=model, x_all=x_in, class_names=class_names, n_mc=10)
         for i, pred_entry in enumerate(batch_preds):
             records_out[i]["predictions"][rdir.name] = pred_entry
         _verify_linear_parity(
             model=model,
             model_meta=meta,
-            rec_signal=sig0,
+            rec_signal=sig0_in,
             rec_pred=records_out[0]["predictions"][rdir.name],
             device=device,
         )
@@ -656,6 +725,7 @@ def build_vercel_bundle(
     models_meta.sort(
         key=lambda m: (
             TASK_RANK.get(m["task"], 9),
+            int(m.get("input_sr", 100)),
             CONCEPT_SET_RANK.get(m["concept_set"], 9),
             MODEL_TYPE_RANK.get(m["model_type"], 9),
             m["run_name"],
@@ -664,6 +734,7 @@ def build_vercel_bundle(
     concept_relations.sort(
         key=lambda m: (
             TASK_RANK.get(m["task"], 9),
+            int(m.get("input_sr", 100)),
             CONCEPT_SET_RANK.get(m["concept_set"], 9),
             MODEL_TYPE_RANK.get(m["model_type"], 9),
             m["run_name"],
@@ -679,6 +750,14 @@ def build_vercel_bundle(
     pruning_json = _load_json_if_exists(REPO_ROOT / "experiments" / "results" / "concept_pruning.json")
     pruning_source = "experiments/results/concept_pruning.json" if pruning_json is not None else None
 
+    relationships_json = _load_json_if_exists(REPO_ROOT / "experiments" / "results" / "concept_task_relationships.json")
+    relationships_source = "experiments/results/concept_task_relationships.json"
+    if relationships_json is None:
+        relationships_json = _load_json_if_exists(REPO_ROOT / "experiments" / "results_dev" / "concept_task_relationships.json")
+        relationships_source = (
+            "experiments/results_dev/concept_task_relationships.json" if relationships_json is not None else None
+        )
+
     best_models = compute_best_models(models_meta, summary_json)
     models_by_name = {m["run_name"]: m for m in models_meta}
 
@@ -686,7 +765,7 @@ def build_vercel_bundle(
     precalc_runs = [
         bm["run_name"]
         for bm in best_models
-        if bm.get("model_type") in {"cbm_detached", "cbm_joint", "cem"} and bm["run_name"] in models_by_name
+        if bm.get("model_type") in {"cbm_sequential", "cbm_independent", "cbm_joint", "cem"} and bm["run_name"] in models_by_name
     ]
     for rname in precalc_runs:
         m_meta = models_by_name[rname]
@@ -736,6 +815,7 @@ def build_vercel_bundle(
             "concept_set": m["concept_set"],
             "model_type": m["model_type"],
             "task": m["task"],
+            "input_sr": int(m.get("input_sr", 100)),
             "num_classes": m["num_classes"],
             "class_names": m["class_names"],
         }
@@ -778,6 +858,8 @@ def build_vercel_bundle(
         "pruning_source": pruning_source,
         "sota_baselines": SOTA_BASELINES,
         "concept_relations": concept_relations,
+        "concept_task_relationships": relationships_json,
+        "relationships_source": relationships_source,
         "figures": figures_meta,
     }
     _write_json_compact(precalc_out / "manifest.json", manifest)
@@ -817,6 +899,7 @@ def build_vercel_bundle(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build chunked precalculated Explorer & Vercel bundle (< 50 MB).")
     parser.add_argument("--cache-dir", type=Path, default=None)
+    parser.add_argument("--cache-dir-500hz", type=Path, default=None)
     parser.add_argument("--runs-dir", type=Path, default=None)
     parser.add_argument("--out-dir", type=Path, default=REPO_ROOT / "explorer" / "vercel")
     parser.add_argument("--precalc-dir", type=Path, default=None, help="Optional directory to also write compressed *.json.gz chunks.")
@@ -828,6 +911,7 @@ def main() -> None:
 
     build_vercel_bundle(
         cache_dir=args.cache_dir,
+        cache_dir_500hz=args.cache_dir_500hz,
         runs_dir=args.runs_dir,
         out_dir=args.out_dir,
         n_ptbxl=args.n_ptbxl,

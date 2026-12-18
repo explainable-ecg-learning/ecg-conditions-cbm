@@ -29,7 +29,7 @@ from matplotlib.path import Path as MplPath
 import matplotlib.patches as mpatches
 import numpy as np
 
-from src.concepts.schema import get_concept_schema
+from src.concepts.schema import collapse_linear_weights_to_concepts, get_concept_schema
 
 plt.rcParams.update({
     "font.family": "sans-serif",
@@ -40,7 +40,8 @@ plt.rcParams.update({
 })
 
 MODEL_COLORS: Dict[str, str] = {
-    "cbm_detached": "#1f77b4",
+    "cbm_independent": "#008080",
+    "cbm_sequential": "#1f77b4",
     "cbm_joint": "#2ca02c",
     "cem": "#d62728",
     "multitask": "#9467bd",
@@ -48,7 +49,8 @@ MODEL_COLORS: Dict[str, str] = {
 }
 
 MODEL_LABELS: Dict[str, str] = {
-    "cbm_detached": "CBM (Detached)",
+    "cbm_independent": "CBM (Independent)",
+    "cbm_sequential": "CBM (Sequential)",
     "cbm_joint": "CBM (Joint)",
     "cem": "CEM (Continuous)",
     "multitask": "Multi-Task",
@@ -70,6 +72,7 @@ CONCEPT_SET_MARKERS: Dict[str, str] = {
 }
 
 TIER_COLORS: Dict[str, str] = {
+    "ours_cbm_ind": "#008080",
     "ours_cbm": "#1f77b4",
     "ours_cem": "#d62728",
     "ours_multi": "#9467bd",
@@ -80,7 +83,8 @@ TIER_COLORS: Dict[str, str] = {
 }
 
 TIER_LABELS: Dict[str, str] = {
-    "ours_cbm": "Ours: Strict CBM (Detached)",
+    "ours_cbm_ind": "Ours: CBM (Independent)",
+    "ours_cbm": "Ours: Strict CBM (Sequential)",
     "ours_cem": "Ours: Continuous CEM",
     "ours_multi": "Ours: Multi-Task",
     "ours_bb": "Ours: Black-Box (SEResNet1D)",
@@ -109,6 +113,13 @@ SOTA_BASELINES: List[dict] = [
 ]
 
 
+def _run_input_sr(r: dict) -> int:
+    sr = r.get("input_sr") or r.get("ptbxl_test", {}).get("input_sr")
+    if sr is not None:
+        return int(sr)
+    return 500 if str(r.get("run_name", "")).endswith("_500hz") else 100
+
+
 def _find_blackbox(lookup: Dict[tuple, dict], csets: List[str]) -> Optional[dict]:
     for cset in csets:
         if (cset, "blackbox") in lookup:
@@ -121,18 +132,18 @@ def _find_blackbox(lookup: Dict[tuple, dict], csets: List[str]) -> Optional[dict
 
 def plot_ptbxl_benchmark(runs: List[dict], out_dir: Path) -> None:
     """Plot Superdiagnostic Fold-10 Macro AUROC & Macro F1 across concept ladder and models."""
-    super_runs = [r for r in runs if r.get("task") == "superdiagnostic"]
+    super_runs = [r for r in runs if r.get("task") == "superdiagnostic" and _run_input_sr(r) == 100]
     if not super_runs:
         return
 
     csets = ["minimal", "rich", "clinical_12lead", "hybrid"]
-    models = ["cbm_detached", "cbm_joint", "cem", "multitask", "blackbox"]
+    models = ["cbm_independent", "cbm_sequential", "cbm_joint", "cem", "multitask", "blackbox"]
     lookup = {(r.get("concept_set"), r.get("model_type")): r["ptbxl_test"] for r in super_runs}
     shared_bb = _find_blackbox(lookup, csets)
 
-    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.6))
+    fig, axes = plt.subplots(1, 2, figsize=(13.0, 4.6))
     x = np.arange(len(csets))
-    w = 0.15
+    w = 0.13
 
     for mi, mtype in enumerate(models):
         aurocs, f1s = [], []
@@ -141,7 +152,7 @@ def plot_ptbxl_benchmark(runs: List[dict], out_dir: Path) -> None:
             ov = (p or {}).get("overall", {})
             aurocs.append(ov.get("macro_auroc", np.nan) if ov.get("macro_auroc") is not None else np.nan)
             f1s.append(ov.get("macro_f1", np.nan) if ov.get("macro_f1") is not None else np.nan)
-        offs = (mi - 2) * w
+        offs = (mi - (len(models) - 1) / 2.0) * w
         axes[0].bar(x + offs, aurocs, width=w, label=MODEL_LABELS[mtype], color=MODEL_COLORS[mtype], alpha=0.9)
         axes[1].bar(x + offs, f1s, width=w, label=MODEL_LABELS[mtype], color=MODEL_COLORS[mtype], alpha=0.9)
 
@@ -160,7 +171,7 @@ def plot_ptbxl_benchmark(runs: List[dict], out_dir: Path) -> None:
     axes[1].set_title("PTB-XL Fold 10: Superdiagnostic Macro F1")
     axes[1].grid(axis="y", alpha=0.25)
     handles, labels = axes[1].get_legend_handles_labels()
-    fig.legend(handles, labels, frameon=False, fontsize=9, ncol=5, loc="lower center", bbox_to_anchor=(0.5, -0.05))
+    fig.legend(handles, labels, frameon=False, fontsize=8.8, ncol=6, loc="lower center", bbox_to_anchor=(0.5, -0.05))
 
     fig.tight_layout(rect=(0, 0.05, 1, 1))
     fig.savefig(out_dir / "benchmark_ptbxl.png", bbox_inches="tight", dpi=300)
@@ -172,10 +183,13 @@ def plot_ood_generalization(runs: List[dict], out_dir: Path) -> None:
     target_cset = "clinical_12lead"
     super_ood = [
         r for r in runs
-        if r.get("task") == "superdiagnostic" and r.get("concept_set") == target_cset and r.get("ood")
+        if r.get("task") == "superdiagnostic"
+        and _run_input_sr(r) == 100
+        and r.get("concept_set") == target_cset
+        and r.get("ood")
     ]
     if not super_ood:
-        super_ood = [r for r in runs if r.get("task") == "superdiagnostic" and r.get("ood")]
+        super_ood = [r for r in runs if r.get("task") == "superdiagnostic" and _run_input_sr(r) == 100 and r.get("ood")]
     if not super_ood:
         return
 
@@ -185,9 +199,11 @@ def plot_ood_generalization(runs: List[dict], out_dir: Path) -> None:
         ("chapman_shaoxing", "Chapman\n(29.3k OOD)"),
         ("code15", "CODE-15%\n(79.8k OOD)"),
     ]
-    fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.6))
+    m_order = {"cbm_independent": 0, "cbm_sequential": 1, "cbm_joint": 2, "cem": 3, "multitask": 4, "blackbox": 5}
+    super_ood.sort(key=lambda r: m_order.get(r.get("model_type", ""), 99))
+    fig, axes = plt.subplots(1, 2, figsize=(12.6, 4.6))
     x = np.arange(len(cohorts))
-    w = 0.15
+    w = 0.13
 
     for mi, r in enumerate(super_ood):
         mtype = r.get("model_type", "unknown")
@@ -223,7 +239,7 @@ def plot_ood_generalization(runs: List[dict], out_dir: Path) -> None:
     axes[1].set_title("Zero-Shot 500 Hz Signal-Concept Fidelity")
     axes[1].grid(axis="y", alpha=0.25)
     handles, labels = axes[1].get_legend_handles_labels()
-    fig.legend(handles, labels, frameon=False, fontsize=9, ncol=5, loc="lower center", bbox_to_anchor=(0.5, -0.05))
+    fig.legend(handles, labels, frameon=False, fontsize=8.8, ncol=6, loc="lower center", bbox_to_anchor=(0.5, -0.05))
 
     fig.tight_layout(rect=(0, 0.05, 1, 1))
     fig.savefig(out_dir / "ood_generalization.png", bbox_inches="tight", dpi=300)
@@ -235,16 +251,18 @@ def plot_intervention_curves(runs: List[dict], out_dir: Path) -> None:
     cands = [
         r for r in runs
         if r.get("task") == "superdiagnostic"
+        and _run_input_sr(r) == 100
         and r.get("concept_set") == "clinical_12lead"
-        and r.get("model_type") in {"cbm_detached", "cbm_joint", "cem"}
+        and r.get("model_type") in {"cbm_independent", "cbm_sequential", "cbm_joint", "cem"}
         and "interventions" in r.get("ptbxl_test", {})
     ]
     if not cands:
         cands = [
             r for r in runs
-            if r.get("model_type") in {"cbm_detached", "cbm_joint", "cem"}
+            if _run_input_sr(r) == 100
+            and r.get("model_type") in {"cbm_independent", "cbm_sequential", "cbm_joint", "cem"}
             and "interventions" in r.get("ptbxl_test", {})
-        ][:3]
+        ][:4]
     if not cands:
         return
 
@@ -297,7 +315,7 @@ def plot_condition_concept_attributions(runs: List[dict], out_dir: Path) -> None
             r for r in runs
             if r.get("task") == "superdiagnostic"
             and r.get("concept_set") in {"clinical_12lead", "hybrid", "rich"}
-            and r.get("model_type") == "cbm_detached"
+            and r.get("model_type") == "cbm_sequential"
             and "counterfactual_attributions" in r.get("ptbxl_test", {})
         ),
         None,
@@ -345,8 +363,8 @@ def plot_condition_concept_attributions(runs: List[dict], out_dir: Path) -> None
 
 def plot_subdiagnostic_rhythm_breakdown(runs: List[dict], out_dir: Path) -> None:
     """Plot subdiagnostic (23) and rhythm (12) per-class & macro AUROC comparisons."""
-    sub_runs = [r for r in runs if r.get("task") == "subdiagnostic"]
-    rhy_runs = [r for r in runs if r.get("task") == "rhythm"]
+    sub_runs = [r for r in runs if r.get("task") == "subdiagnostic" and _run_input_sr(r) == 100]
+    rhy_runs = [r for r in runs if r.get("task") == "rhythm" and _run_input_sr(r) == 100]
     if not sub_runs and not rhy_runs:
         return
 
@@ -365,8 +383,8 @@ def plot_subdiagnostic_rhythm_breakdown(runs: List[dict], out_dir: Path) -> None
             task_runs,
             key=lambda r: (
                 0 if r.get("concept_set") == "clinical_12lead" else 1,
-                ["cbm_detached", "cem", "blackbox"].index(r.get("model_type"))
-                if r.get("model_type") in {"cbm_detached", "cem", "blackbox"}
+                ["cbm_independent", "cbm_sequential", "cem", "blackbox"].index(r.get("model_type"))
+                if r.get("model_type") in {"cbm_independent", "cbm_sequential", "cem", "blackbox"}
                 else 99,
             ),
         )
@@ -415,7 +433,7 @@ def plot_sota_comparison(runs: List[dict], out_dir: Path) -> None:
     by_task: Dict[str, Dict[tuple, float]] = {t: {} for t, _ in tasks}
     for r in runs:
         t = r.get("task")
-        if t not in by_task:
+        if t not in by_task or _run_input_sr(r) != 100:
             continue
         auroc = r.get("ptbxl_test", {}).get("overall", {}).get("macro_auroc")
         if auroc is not None:
@@ -432,8 +450,9 @@ def plot_sota_comparison(runs: List[dict], out_dir: Path) -> None:
 
         tmap = by_task[task_key]
         ours_specs = [
-            (("clinical_12lead", "cbm_detached"), "Ours: CBM Detached (60c)", "ours_cbm"),
-            (("hybrid", "cbm_detached"), "Ours: CBM Detached (Hybrid)", "ours_cbm"),
+            (("clinical_12lead", "cbm_independent"), "Ours: CBM Independent (60c)", "ours_cbm_ind"),
+            (("clinical_12lead", "cbm_sequential"), "Ours: CBM Sequential (60c)", "ours_cbm"),
+            (("hybrid", "cbm_sequential"), "Ours: CBM Sequential (Hybrid)", "ours_cbm"),
             (("clinical_12lead", "cem"), "Ours: CEM (60c)", "ours_cem"),
             (("clinical_12lead", "multitask"), "Ours: Multi-Task (60c)", "ours_multi"),
             (("clinical_12lead", "blackbox"), "Ours: Black-Box (SEResNet1D)", "ours_bb"),
@@ -488,7 +507,7 @@ def plot_sota_comparison(runs: List[dict], out_dir: Path) -> None:
         ax.set_title(title, fontsize=10.5, fontweight="bold")
         ax.grid(axis="x", alpha=0.25)
 
-    tier_order = ["ours_cbm", "ours_cem", "ours_multi", "ours_bb", "sibling_cbm", "ssl_foundation", "lit_blackbox"]
+    tier_order = ["ours_cbm_ind", "ours_cbm", "ours_cem", "ours_multi", "ours_bb", "sibling_cbm", "ssl_foundation", "lit_blackbox"]
     handles = [
         matplotlib.patches.Patch(facecolor=TIER_COLORS[t], edgecolor="#111111" if t.startswith("ours_") else "none", label=seen_tiers[t])
         for t in tier_order
@@ -514,12 +533,14 @@ def plot_leakage_and_probes(runs: List[dict], out_dir: Path) -> None:
     super_runs = [
         r for r in runs
         if r.get("task") == "superdiagnostic"
-        and r.get("model_type") in {"cbm_detached", "cbm_joint", "cem"}
+        and _run_input_sr(r) == 100
+        and r.get("model_type") in {"cbm_independent", "cbm_sequential", "cbm_joint", "cem"}
         and "excess_leakage" in r.get("ptbxl_test", {})
     ]
     probe_runs = [
         r for r in runs
-        if r.get("model_type") == "cem"
+        if _run_input_sr(r) == 100
+        and r.get("model_type") == "cem"
         and "embedding_residual_probe" in r.get("ptbxl_test", {})
     ]
     if not super_runs and not probe_runs:
@@ -544,10 +565,14 @@ def plot_leakage_and_probes(runs: List[dict], out_dir: Path) -> None:
 
         # Staggered label offsets keyed by (model_type, concept_set) to avoid text collisions
         offsets = {
-            ("cbm_detached", "minimal"): (8, 4, "left"),
-            ("cbm_detached", "rich"): (8, -6, "left"),
-            ("cbm_detached", "clinical_12lead"): (8, -8, "left"),
-            ("cbm_detached", "hybrid"): (-10, -14, "right"),
+            ("cbm_independent", "minimal"): (-16, 12, "right"),
+            ("cbm_independent", "rich"): (-16, -14, "right"),
+            ("cbm_independent", "clinical_12lead"): (-22, -2, "right"),
+            ("cbm_independent", "hybrid"): (-18, 4, "right"),
+            ("cbm_sequential", "minimal"): (14, 10, "left"),
+            ("cbm_sequential", "rich"): (14, -14, "left"),
+            ("cbm_sequential", "clinical_12lead"): (14, -4, "left"),
+            ("cbm_sequential", "hybrid"): (12, 8, "left"),
             ("cbm_joint", "minimal"): (-7, -12, "right"),
             ("cbm_joint", "rich"): (10, -14, "left"),
             ("cbm_joint", "clinical_12lead"): (16, -16, "left"),
@@ -558,7 +583,7 @@ def plot_leakage_and_probes(runs: List[dict], out_dir: Path) -> None:
             ("cem", "hybrid"): (-14, -8, "right"),
         }
         short_cset = {"minimal": "12c", "rich": "38c", "clinical_12lead": "60c", "hybrid": "Hybrid"}
-        short_model = {"cbm_detached": "Det", "cbm_joint": "Joint", "cem": "CEM"}
+        short_model = {"cbm_independent": "Ind", "cbm_sequential": "Seq", "cbm_joint": "Joint", "cem": "CEM"}
 
         xs_all, ys_all = [], []
         for r in super_runs:
@@ -595,7 +620,7 @@ def plot_leakage_and_probes(runs: List[dict], out_dir: Path) -> None:
 
         model_handles = [
             matplotlib.lines.Line2D([0], [0], marker="o", color="w", markerfacecolor=MODEL_COLORS[m], markeredgecolor="#111", markersize=7.5, label=MODEL_LABELS[m])
-            for m in ("cbm_detached", "cbm_joint", "cem")
+            for m in ("cbm_independent", "cbm_sequential", "cbm_joint", "cem")
         ]
         cset_handles = [
             matplotlib.lines.Line2D([0], [0], marker=CONCEPT_SET_MARKERS[c], color="w", markerfacecolor="#888888", markeredgecolor="#111", markersize=7, label=CONCEPT_SET_LABELS[c])
@@ -685,8 +710,9 @@ def plot_all_tasks_overview(runs: List[dict], out_dir: Path) -> None:
         ("rhythm", "Rhythm (12 Classes)"),
     ]
     arch_specs = [
-        (("clinical_12lead", "cbm_detached"), "CBM Detached (60c)", "#1f77b4"),
-        (("hybrid", "cbm_detached"), "CBM Detached (Hybrid)", "#17becf"),
+        (("clinical_12lead", "cbm_independent"), "CBM Independent (60c)", "#008080"),
+        (("clinical_12lead", "cbm_sequential"), "CBM Sequential (60c)", "#1f77b4"),
+        (("hybrid", "cbm_sequential"), "CBM Sequential (Hybrid)", "#17becf"),
         (("clinical_12lead", "cem"), "CEM (60c)", "#d62728"),
         (("clinical_12lead", "blackbox"), "Black-Box (SEResNet1D)", "#4d4d4d"),
     ]
@@ -699,12 +725,12 @@ def plot_all_tasks_overview(runs: List[dict], out_dir: Path) -> None:
     by_task: Dict[str, Dict[tuple, dict]] = {t: {} for t, _ in tasks}
     for r in runs:
         t = r.get("task")
-        if t in by_task:
+        if t in by_task and _run_input_sr(r) == 100:
             by_task[t][(r.get("concept_set"), r.get("model_type"))] = r
 
-    fig, axes = plt.subplots(1, 3, figsize=(15.2, 4.9))
+    fig, axes = plt.subplots(1, 3, figsize=(15.6, 4.9))
     x = np.arange(len(regimes))
-    w = 0.19
+    w = 0.16
 
     all_vals: List[float] = []
     for t_key, _ in tasks:
@@ -763,7 +789,7 @@ def plot_all_tasks_overview(runs: List[dict], out_dir: Path) -> None:
 
     handles, labels = next((ax.get_legend_handles_labels() for ax in axes if ax.get_visible()), ([], []))
     if handles:
-        fig.legend(handles, labels, frameon=False, fontsize=9.0, ncol=4, loc="lower center", bbox_to_anchor=(0.5, -0.02))
+        fig.legend(handles, labels, frameon=False, fontsize=8.8, ncol=5, loc="lower center", bbox_to_anchor=(0.5, -0.02))
 
     fig.tight_layout(rect=(0, 0.06, 1, 1))
     fig.savefig(out_dir / "all_tasks_overview.png", bbox_inches="tight", dpi=300)
@@ -814,13 +840,13 @@ def plot_concept_class_relations(
             r for r in runs
             if r.get("task") == "superdiagnostic"
             and r.get("concept_set") == "clinical_12lead"
-            and r.get("model_type") == "cbm_detached"
+            and r.get("model_type") == "cbm_sequential"
         ),
         None,
     )
     if target is None:
         target = next(
-            (r for r in runs if r.get("task") == "superdiagnostic" and r.get("model_type") == "cbm_detached"),
+            (r for r in runs if r.get("task") == "superdiagnostic" and r.get("model_type") == "cbm_sequential"),
             None,
         )
     if target is None:
@@ -853,8 +879,9 @@ def plot_concept_class_relations(
             if w_tensor is not None:
                 schema = get_concept_schema(str(ckpt.get("concept_set", cset)), task=str(ckpt.get("task", task)))
                 w_cand = w_tensor.detach().float().cpu().numpy()
-                if w_cand.ndim == 2 and w_cand.shape[1] == schema.num_concepts:
-                    w_mat = w_cand
+                exp_w = schema.num_concepts + len(schema.angle_indices)
+                if w_cand.ndim == 2 and w_cand.shape[1] in {schema.num_concepts, exp_w}:
+                    w_mat = collapse_linear_weights_to_concepts(w_cand, schema.specs, signed=True)
                     class_names = list(ckpt.get("class_names") or class_names)
                     concept_names = [s.name for s in schema.specs]
                     concept_groups = [s.group for s in schema.specs]
@@ -1326,10 +1353,140 @@ def plot_concept_pruning(pruning_path: Path, out_dir: Path) -> None:
     plt.close(fig)
 
 
+def plot_100hz_vs_500hz(runs: List[dict], out_dir: Path) -> None:
+    """Plot paired 100 Hz vs. native 500 Hz Fold-10 Macro AUROC, Concept r, and OOD Macro AUROC."""
+    runs_500 = [r for r in runs if _run_input_sr(r) == 500]
+    if not runs_500:
+        return
+    by_100 = {
+        (r.get("task"), r.get("concept_set"), r.get("model_type")): r
+        for r in runs
+        if _run_input_sr(r) == 100
+    }
+    pairs: List[Tuple[str, dict, dict]] = []
+    short_task = {"superdiagnostic": "Super", "subdiagnostic": "Sub", "rhythm": "Rhy"}
+    short_mod = {
+        "cbm_independent": "Ind",
+        "cbm_sequential": "Seq",
+        "cbm_joint": "Joint",
+        "cem": "CEM",
+        "multitask": "MT",
+        "blackbox": "BB",
+    }
+    for r5 in runs_500:
+        key = (r5.get("task"), r5.get("concept_set"), r5.get("model_type"))
+        r1 = by_100.get(key)
+        if r1 is None:
+            continue
+        lbl = f"{short_task.get(str(r5.get('task')), r5.get('task'))}·{short_mod.get(str(r5.get('model_type')), r5.get('model_type'))}"
+        pairs.append((lbl, r1, r5))
+
+    if not pairs:
+        return
+
+    labels = [p[0] for p in pairs]
+    auc_100 = [p[1]["ptbxl_test"].get("overall", {}).get("macro_auroc", np.nan) for p in pairs]
+    auc_500 = [p[2]["ptbxl_test"].get("overall", {}).get("macro_auroc", np.nan) for p in pairs]
+    rc_100 = [p[1]["ptbxl_test"].get("concepts", {}).get("continuous_r", np.nan) for p in pairs]
+    rc_500 = [p[2]["ptbxl_test"].get("concepts", {}).get("continuous_r", np.nan) for p in pairs]
+    ood_100 = [(p[1].get("ood") or {}).get("macro_avg", {}).get("macro_auroc", np.nan) for p in pairs]
+    ood_500 = [(p[2].get("ood") or {}).get("macro_avg", {}).get("macro_auroc", np.nan) for p in pairs]
+
+    fig, axes = plt.subplots(1, 3, figsize=(15.4, 4.7))
+    x = np.arange(len(labels))
+    w = 0.36
+
+    specs = [
+        (axes[0], auc_100, auc_500, "PTB-XL Fold-10 Macro AUROC ↑", "Macro AUROC ↑", 0.80, 1.00),
+        (axes[1], rc_100, rc_500, "Signal Concept Fidelity (Pearson r) ↑", "Concept r ↑", 0.55, 0.96),
+        (axes[2], ood_100, ood_500, "Zero-Shot OOD Macro AUROC (117.9k) ↑", "OOD Macro AUROC ↑", 0.78, 0.98),
+    ]
+    for ax, v1, v5, title, ylab, ylo, yhi in specs:
+        ax.bar(x - w / 2, v1, width=w, color="#4e79a7", label="100 Hz (12×1000)", alpha=0.92)
+        ax.bar(x + w / 2, v5, width=w, color="#e15759", label="500 Hz (12×5000)", alpha=0.92)
+        ax.set_xticks(x)
+        ax.set_xticklabels(labels, rotation=32, ha="right", fontsize=8.3)
+        ax.set_ylabel(ylab, fontsize=9.0)
+        ax.set_ylim(ylo, yhi)
+        ax.set_title(title, fontsize=10.2, fontweight="bold")
+        ax.grid(axis="y", alpha=0.25)
+
+    handles, leg_labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, leg_labels, frameon=False, fontsize=9.2, ncol=2, loc="lower center", bbox_to_anchor=(0.5, -0.02))
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    fig.savefig(out_dir / "comparison_100hz_vs_500hz.png", bbox_inches="tight", dpi=300)
+    plt.close(fig)
+
+
+def plot_concept_task_relationships(rel_path: Path, out_dir: Path) -> None:
+    """Plot 11-Group Standalone AUROC & LOGO Importance Drops across clinical_12lead."""
+    data = json.loads(rel_path.read_text())
+    groups = list((data.get("predictive_power") or {}).get("groups", {}).values())
+    if not groups:
+        return
+
+    groups_sorted = sorted(groups, key=lambda g: float(g["standalone"].get("ptbxl_test_macro_auroc") or 0.0))
+    labels = [f"{g['label']} ({g['n_concepts']})" for g in groups_sorted]
+    st_ptb = [float(g["standalone"].get("ptbxl_test_macro_auroc") or 0.0) for g in groups_sorted]
+    st_ood = [float(g["standalone"].get("ood_macro_avg_auroc") or 0.0) for g in groups_sorted]
+    lo_drop = [float(g.get("logo_macro_auroc_drop") or 0.0) for g in groups_sorted]
+    cnames = list(data.get("class_names") or ["NORM", "MI", "STTC", "CD", "HYP"])
+    drop_mat = np.array(
+        [[float((g.get("logo_per_class_drop") or {}).get(cn) or 0.0) for cn in cnames] for g in reversed(groups_sorted)],
+        dtype=np.float64,
+    )
+    labels_rev = list(reversed(labels))
+
+    fig, axes = plt.subplots(1, 3, figsize=(16.0, 5.2), gridspec_kw={"width_ratios": [1.15, 0.95, 1.0]})
+    y = np.arange(len(labels))
+    h = 0.36
+
+    axes[0].barh(y - h / 2, st_ptb, height=h, color="#1f77b4", label="PTB-XL Fold 10", alpha=0.92)
+    axes[0].barh(y + h / 2, st_ood, height=h, color="#2ca02c", label="OOD Avg (117.9k)", alpha=0.88)
+    axes[0].set_yticks(y)
+    axes[0].set_yticklabels(labels, fontsize=8.4)
+    axes[0].set_xlim(0.48, 0.92)
+    axes[0].set_xlabel("Standalone Macro AUROC ↑", fontsize=9.0)
+    axes[0].set_title("Standalone 11-Group Predictive Power", fontsize=10.2, fontweight="bold")
+    axes[0].legend(frameon=False, fontsize=8.0, loc="lower right")
+    axes[0].grid(axis="x", alpha=0.25)
+
+    cols = ["#d62728" if v >= 0 else "#4e79a7" for v in lo_drop]
+    axes[1].barh(y, lo_drop, height=0.58, color=cols, alpha=0.90)
+    axes[1].axvline(0.0, color="#333333", lw=0.9)
+    axes[1].set_yticks(y)
+    axes[1].set_yticklabels([])
+    axes[1].set_xlabel("LOGO Macro AUROC Drop (+Δ = Unique Info)", fontsize=9.0)
+    axes[1].set_title("Leave-One-Group-Out Importance", fontsize=10.2, fontweight="bold")
+    axes[1].grid(axis="x", alpha=0.25)
+
+    vmax = max(float(np.max(np.abs(drop_mat))), 1e-3)
+    im = axes[2].imshow(drop_mat, cmap="RdBu_r", vmin=-vmax, vmax=vmax, aspect="auto")
+    axes[2].set_xticks(np.arange(len(cnames)))
+    axes[2].set_xticklabels(cnames, fontsize=9.0, fontweight="bold")
+    axes[2].set_yticks(np.arange(len(labels_rev)))
+    axes[2].set_yticklabels(labels_rev, fontsize=8.0)
+    axes[2].set_title("Per-Class LOGO AUROC Drop", fontsize=10.2, fontweight="bold")
+    for gi in range(len(labels_rev)):
+        for ci in range(len(cnames)):
+            val = drop_mat[gi, ci]
+            axes[2].text(
+                ci, gi, f"{val:+.3f}", ha="center", va="center", fontsize=7.4,
+                color="#ffffff" if abs(val) > 0.6 * vmax else "#1a1a1a",
+            )
+    cbar = fig.colorbar(im, ax=axes[2], fraction=0.045, pad=0.03)
+    cbar.set_label("AUROC Drop", fontsize=8.5)
+
+    fig.tight_layout()
+    fig.savefig(out_dir / "concept_task_relationships.png", bbox_inches="tight", dpi=300)
+    plt.close(fig)
+
+
 def render_all_plots(
     summary_path: Path,
     out_dir: Path,
     runs_dir: Optional[Path] = None,
+    relationships_path: Optional[Path] = None,
 ) -> List[Path]:
     """Render all publication figures from ``summary.json`` into ``out_dir``."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1348,10 +1505,15 @@ def render_all_plots(
     plot_leakage_and_probes(runs, out_dir)
     plot_all_tasks_overview(runs, out_dir)
     plot_concept_class_relations(runs, out_dir, runs_dir=eff_runs_dir)
+    plot_100hz_vs_500hz(runs, out_dir)
 
     pruning_path = summary_path.parent / "concept_pruning.json"
     if pruning_path.exists():
         plot_concept_pruning(pruning_path, out_dir)
+
+    eff_rel = relationships_path or (summary_path.parent / "concept_task_relationships.json")
+    if eff_rel.exists():
+        plot_concept_task_relationships(eff_rel, out_dir)
 
     expected = [
         "benchmark_ptbxl.png",
@@ -1364,6 +1526,8 @@ def render_all_plots(
         "all_tasks_overview.png",
         "concept_class_relations.png",
         "concept_pruning.png",
+        "comparison_100hz_vs_500hz.png",
+        "concept_task_relationships.png",
     ]
     return [out_dir / name for name in expected if (out_dir / name).exists()]
 
@@ -1372,9 +1536,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Render publication-grade benchmark figures.")
     parser.add_argument("--runs-dir", type=Path, default=Path("runs/full"))
     parser.add_argument("--summary", type=Path, default=Path("experiments/results/summary.json"))
+    parser.add_argument("--relationships", type=Path, default=None)
     parser.add_argument("--out-dir", type=Path, default=Path("assets"))
     args = parser.parse_args()
-    created = render_all_plots(args.summary, args.out_dir, runs_dir=args.runs_dir)
+    created = render_all_plots(
+        args.summary,
+        args.out_dir,
+        runs_dir=args.runs_dir,
+        relationships_path=args.relationships,
+    )
     print(f"Rendered {len(created)} plots into {args.out_dir}: {[p.name for p in created]}")
 
 

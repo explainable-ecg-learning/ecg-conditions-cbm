@@ -13,7 +13,7 @@ concepts:
   clip_z: 4.0
 
 model:
-  type: "cbm_detached"   # cbm_detached | cbm_joint | cem | multitask | blackbox
+  type: "cbm_sequential"   # cbm_independent | cbm_sequential (alias cbm_detached) | cbm_joint | cem | multitask | blackbox
   in_channels: 12
   base_channels: 64
   emb_size: 16

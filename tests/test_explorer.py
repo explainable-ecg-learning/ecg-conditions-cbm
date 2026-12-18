@@ -22,7 +22,7 @@ from explorer.precalc_backend import PrecalcBackend  # noqa: E402
 from src.concepts.schema import CANONICAL_ALL_CONCEPTS  # noqa: E402
 
 DEV_CACHE = Path("data/cache/dev")
-DEV_CBM = Path("runs/dev/superdiagnostic_clinical_12lead_cbm_detached")
+DEV_CBM = Path("runs/dev/superdiagnostic_clinical_12lead_cbm_sequential")
 DEV_CEM = Path("runs/dev/superdiagnostic_clinical_12lead_cem")
 
 
@@ -40,15 +40,33 @@ class TestExplorerAPI(unittest.TestCase):
         self.assertEqual(r_root.status_code, 200)
         html = r_root.text
         for token in (
-            "arch-guide-wrap",
-            "arch-guide-toggle",
-            "arch-guide-panel",
-            "arch-view-training",
-            "Training Procedures",
-            "2-Stage Sequential Training",
+            "tab-btn-overview",
+            "tab-overview",
+            "best-models-drawer",
+            "record-browser-drawer",
+            "toggle-all-groups-btn",
+            "input-sr-pill",
+            "relationships-analysis-section",
+            "benchmarks-500hz-section",
+            "tab-btn-architecture",
+            "tab-architecture",
+            "active-arch-banner",
+            "arch-card-cbm_independent",
+            "arch-card-cbm_sequential",
+            "arch-card-cem",
+            "arch-training-section",
+            "cbm-training-procedures",
+            "Independent CBM",
+            "Sequential CBM",
+            "Joint CBM",
+            'data-try-family="cbm_independent"',
+            'data-arch-family="cbm_independent"',
+            'data-try-family="multitask"',
+            "train-card-independent",
+            "train-card-sequential",
+            "ConceptEmbeddingLayer.mix()",
+            "2-Stage Sequential",
             "RandInt",
-            "Concept Bottleneck Model",
-            "Concept Embedding Model",
         ):
             self.assertIn(token, html)
 
@@ -63,7 +81,7 @@ class TestExplorerAPI(unittest.TestCase):
         self.assertIn("cache_dir", data)
         self.assertIn("runs_dir", data)
         self.assertIn("ptbxl_test", data["available_datasets"])
-        self.assertIn("superdiagnostic_clinical_12lead_cbm_detached", data["available_models"])
+        self.assertIn("superdiagnostic_clinical_12lead_cbm_sequential", data["available_models"])
 
     def test_datasets_and_models(self) -> None:
         r = self.client.get("/datasets")
@@ -83,9 +101,9 @@ class TestExplorerAPI(unittest.TestCase):
         self.assertEqual(payload["concept_sets"], ["minimal", "rich", "clinical_12lead", "hybrid"])
 
         models = {m["run_name"]: m for m in payload["models"]}
-        self.assertIn("superdiagnostic_clinical_12lead_cbm_detached", models)
-        m_cbm = models["superdiagnostic_clinical_12lead_cbm_detached"]
-        self.assertEqual(m_cbm["model_type"], "cbm_detached")
+        self.assertIn("superdiagnostic_clinical_12lead_cbm_sequential", models)
+        m_cbm = models["superdiagnostic_clinical_12lead_cbm_sequential"]
+        self.assertEqual(m_cbm["model_type"], "cbm_sequential")
         self.assertEqual(m_cbm["concept_set"], "clinical_12lead")
         self.assertEqual(m_cbm["task"], "superdiagnostic")
         self.assertEqual(m_cbm["num_classes"], 5)
@@ -157,19 +175,19 @@ class TestExplorerAPI(unittest.TestCase):
             self.assertEqual(r_inf.status_code, 404)
 
     def test_infer_and_intervene_cbm_and_cem(self) -> None:
-        # 1. Inference with cbm_detached
+        # 1. Inference with cbm_sequential
         r_inf = self.client.post(
             "/infer",
             json={
                 "dataset": "ptbxl_test",
                 "idx": 0,
-                "run_name": "superdiagnostic_clinical_12lead_cbm_detached",
+                "run_name": "superdiagnostic_clinical_12lead_cbm_sequential",
                 "n_mc": 5,
             },
         )
         self.assertEqual(r_inf.status_code, 200)
         inf = r_inf.json()
-        self.assertEqual(inf["model_type"], "cbm_detached")
+        self.assertEqual(inf["model_type"], "cbm_sequential")
         self.assertEqual(inf["concept_set"], "clinical_12lead")
         self.assertEqual(inf["task"], "superdiagnostic")
         self.assertEqual(len(inf["conditions"]), 5)
@@ -181,7 +199,7 @@ class TestExplorerAPI(unittest.TestCase):
             self.assertLessEqual(cond["prob"], 1.0)
             self.assertIn("total_std", cond)
 
-        # 2. Resolution by (task, concept_set, model_type) on OOD cohort
+        # 2. Resolution by (task, concept_set, model_type) on OOD cohort (plus legacy cbm_detached alias)
         r_res = self.client.post(
             "/infer",
             json={
@@ -189,20 +207,34 @@ class TestExplorerAPI(unittest.TestCase):
                 "idx": 0,
                 "task": "superdiagnostic",
                 "concept_set": "clinical_12lead",
-                "model_type": "cbm_detached",
+                "model_type": "cbm_sequential",
                 "n_mc": 3,
             },
         )
         self.assertEqual(r_res.status_code, 200)
-        self.assertEqual(r_res.json()["run_name"], "superdiagnostic_clinical_12lead_cbm_detached")
+        self.assertEqual(r_res.json()["run_name"], "superdiagnostic_clinical_12lead_cbm_sequential")
 
-        # 3. Intervention on cbm_detached with preserve_coupling=True
+        r_alias = self.client.post(
+            "/infer",
+            json={
+                "dataset": "ptbxl_test",
+                "idx": 0,
+                "task": "superdiagnostic",
+                "concept_set": "clinical_12lead",
+                "model_type": "cbm_detached",
+                "n_mc": 1,
+            },
+        )
+        self.assertEqual(r_alias.status_code, 200)
+        self.assertEqual(r_alias.json()["model_type"], "cbm_sequential")
+
+        # 3. Intervention on cbm_sequential with preserve_coupling=True
         r_int_cpl = self.client.post(
             "/intervene",
             json={
                 "dataset": "ptbxl_test",
                 "idx": 0,
-                "run_name": "superdiagnostic_clinical_12lead_cbm_detached",
+                "run_name": "superdiagnostic_clinical_12lead_cbm_sequential",
                 "overrides_raw": {
                     "P_present": 0.0,
                     "ST_dev_ant": 0.6,
@@ -232,7 +264,7 @@ class TestExplorerAPI(unittest.TestCase):
             json={
                 "dataset": "ptbxl_test",
                 "idx": 0,
-                "run_name": "superdiagnostic_clinical_12lead_cbm_detached",
+                "run_name": "superdiagnostic_clinical_12lead_cbm_sequential",
                 "overrides_raw": {"P_present": 0.0},
                 "preserve_coupling": False,
                 "use_gt_all": False,
@@ -241,7 +273,7 @@ class TestExplorerAPI(unittest.TestCase):
         self.assertEqual(r_int_nocpl.status_code, 200)
         self.assertEqual(r_int_nocpl.json()["applied_mask"]["P_dur"], 1.0)
 
-        # 5. Intervention on CEM
+        # 5. Intervention on CEM (including circular angle_deg axis)
         if (DEV_CEM / "best_model.pt").exists():
             r_int_cem = self.client.post(
                 "/intervene",
@@ -249,7 +281,7 @@ class TestExplorerAPI(unittest.TestCase):
                     "dataset": "ptbxl_test",
                     "idx": 0,
                     "run_name": "superdiagnostic_clinical_12lead_cem",
-                    "overrides_raw": {"ST_dev_ant": 0.8, "QRS_dur": 175.0, "Sokolow_Lyon": 5.5},
+                    "overrides_raw": {"ST_dev_ant": 0.8, "QRS_dur": 175.0, "Sokolow_Lyon": 5.5, "QRS_axis_deg": -120.0},
                     "preserve_coupling": True,
                     "use_gt_all": False,
                 },
@@ -265,7 +297,7 @@ class TestExplorerAPI(unittest.TestCase):
             json={
                 "dataset": "ptbxl_test",
                 "idx": 0,
-                "run_name": "superdiagnostic_clinical_12lead_cbm_detached",
+                "run_name": "superdiagnostic_clinical_12lead_cbm_sequential",
                 "overrides_raw": {"HR_bpm": 110.0},
                 "preserve_coupling": True,
                 "use_gt_all": True,
@@ -280,7 +312,7 @@ class TestExplorerAPI(unittest.TestCase):
             json={
                 "dataset": "ptbxl_test",
                 "idx": 0,
-                "run_name": "superdiagnostic_clinical_12lead_cbm_detached",
+                "run_name": "superdiagnostic_clinical_12lead_cbm_sequential",
                 "overrides_raw": {"NOT_A_CONCEPT": 1.0},
             },
         )
@@ -303,7 +335,9 @@ class TestExplorerAPI(unittest.TestCase):
         rel0 = data["concept_relations"][0]
         self.assertEqual(len(rel0["weights"]), len(rel0["class_names"]))
         self.assertEqual(len(rel0["weights"][0]), len(rel0["concept_names"]))
-        self.assertEqual(len(data["figures"]), 10)
+        self.assertIn("concept_task_relationships", data)
+        self.assertIsNotNone(data["concept_task_relationships"])
+        self.assertEqual(len(data["figures"]), 12)
 
         r_pr = self.client.get("/pruning")
         self.assertEqual(r_pr.status_code, 200)
@@ -319,13 +353,13 @@ class TestExplorerAPI(unittest.TestCase):
         self.assertIn("subdiagnostic", presets)
         self.assertIn("rhythm", presets)
 
-        # 1. Predefined MI preset on cbm_detached
+        # 1. Predefined MI preset on cbm_sequential
         r_mi = self.client.post(
             "/counterfactual",
             json={
                 "dataset": "ptbxl_test",
                 "idx": 0,
-                "run_name": "superdiagnostic_clinical_12lead_cbm_detached",
+                "run_name": "superdiagnostic_clinical_12lead_cbm_sequential",
                 "preset_id": "mi",
                 "direction": "flip",
                 "preserve_coupling": True,
@@ -347,7 +381,7 @@ class TestExplorerAPI(unittest.TestCase):
             json={
                 "dataset": "ptbxl_test",
                 "idx": 0,
-                "run_name": "superdiagnostic_clinical_12lead_cbm_detached",
+                "run_name": "superdiagnostic_clinical_12lead_cbm_sequential",
                 "preset_id": "mi",
                 "target_condition": "NORM",
                 "direction": "flip",
@@ -374,7 +408,7 @@ class TestExplorerAPI(unittest.TestCase):
             json={
                 "dataset": "ptbxl_test",
                 "idx": 0,
-                "run_name": "superdiagnostic_clinical_12lead_cbm_detached",
+                "run_name": "superdiagnostic_clinical_12lead_cbm_sequential",
                 "target_condition": "NORM",
                 "direction": "flip",
                 "max_concepts": 6,
@@ -410,21 +444,21 @@ class TestExplorerAPI(unittest.TestCase):
         self.assertEqual(
             self.client.post(
                 "/counterfactual",
-                json={"dataset": "ptbxl_test", "idx": 0, "run_name": "superdiagnostic_clinical_12lead_cbm_detached", "preset_id": "bad_preset"},
+                json={"dataset": "ptbxl_test", "idx": 0, "run_name": "superdiagnostic_clinical_12lead_cbm_sequential", "preset_id": "bad_preset"},
             ).status_code,
             400,
         )
         self.assertEqual(
             self.client.post(
                 "/counterfactual",
-                json={"dataset": "ptbxl_test", "idx": 0, "run_name": "superdiagnostic_clinical_12lead_cbm_detached", "target_condition": "BAD_CLS"},
+                json={"dataset": "ptbxl_test", "idx": 0, "run_name": "superdiagnostic_clinical_12lead_cbm_sequential", "target_condition": "BAD_CLS"},
             ).status_code,
             400,
         )
         self.assertEqual(
             self.client.post(
                 "/counterfactual",
-                json={"dataset": "ptbxl_test", "idx": 0, "run_name": "superdiagnostic_clinical_12lead_cbm_detached", "direction": "sideways"},
+                json={"dataset": "ptbxl_test", "idx": 0, "run_name": "superdiagnostic_clinical_12lead_cbm_sequential", "direction": "sideways"},
             ).status_code,
             400,
         )
@@ -464,10 +498,10 @@ class TestExplorerAPI(unittest.TestCase):
             self.assertIn("superdiagnostic", manifest["counterfactual_presets"])
 
             bmk = json.loads(bmk_path.read_text(encoding="utf-8"))
-            self.assertEqual(bmk["concept_pruning"]["n_runs"], 6)
+            self.assertGreaterEqual(bmk["concept_pruning"]["n_runs"], 6)
             self.assertGreaterEqual(len(bmk["sota_baselines"]), 10)
             self.assertGreaterEqual(len(bmk["concept_relations"]), 1)
-            self.assertEqual(len(bmk["figures"]), 10)
+            self.assertGreaterEqual(len(bmk["figures"]), 10)
 
             for m in manifest["models"]:
                 self.assertTrue((precalc_dir / "models" / f"{m['run_name']}.json").exists())
@@ -492,8 +526,8 @@ class TestExplorerAPI(unittest.TestCase):
             self.assertGreater(pb.list_records(dataset="ptbxl_test")["total"], 0)
             rec_detail = pb.get_record("ptbxl_test", first_rec_meta["idx"])
             self.assertEqual(len(rec_detail["signal"]), 12)
-            self.assertEqual(len(pb.get_benchmarks()["figures"]), 10)
-            self.assertEqual(pb.get_pruning()["concept_pruning"]["n_runs"], 6)
+            self.assertEqual(len(pb.get_benchmarks()["figures"]), len(bmk["figures"]))
+            self.assertGreaterEqual(pb.get_pruning()["concept_pruning"]["n_runs"], 6)
 
             with self.assertRaises(HTTPException) as ctx404:
                 pb.get_record("../ptbxl_test", 0)
@@ -502,7 +536,11 @@ class TestExplorerAPI(unittest.TestCase):
                 pb.intervene("ptbxl_test", first_rec_meta["idx"], {"BAD_CONCEPT": 1.0})
             self.assertEqual(ctx400.exception.status_code, 400)
 
-            for rname in ("superdiagnostic_clinical_12lead_cbm_detached", "superdiagnostic_clinical_12lead_cem"):
+            for rname in (
+                "superdiagnostic_clinical_12lead_cbm_sequential",
+                "superdiagnostic_clinical_12lead_cem",
+                "superdiagnostic_clinical_12lead_cbm_sequential_500hz",
+            ):
                 if not any(m["run_name"] == rname for m in manifest["models"]):
                     continue
                 live_inf = self.client.post(
@@ -512,7 +550,7 @@ class TestExplorerAPI(unittest.TestCase):
                 for lc, pc in zip(live_inf["conditions"], pre_inf["conditions"]):
                     self.assertLess(abs(lc["prob"] - pc["prob"]), 1e-3)
 
-                ov = {"HR_bpm": 125.0, "ST_dev_ant": 0.6}
+                ov = {"HR_bpm": 125.0, "ST_dev_ant": 0.6, "QRS_axis_deg": -120.0, "T_axis_deg": 140.0}
                 live_int = self.client.post(
                     "/intervene",
                     json={"dataset": "ptbxl_test", "idx": first_rec_meta["idx"], "run_name": rname, "overrides_raw": ov, "preserve_coupling": True},
@@ -526,7 +564,7 @@ class TestExplorerAPI(unittest.TestCase):
             cf_res = pb.run_counterfactual(
                 "ptbxl_test",
                 first_rec_meta["idx"],
-                run_name="superdiagnostic_clinical_12lead_cbm_detached",
+                run_name="superdiagnostic_clinical_12lead_cbm_sequential",
                 preset_id="mi",
                 direction="flip",
             )
@@ -537,7 +575,7 @@ class TestExplorerAPI(unittest.TestCase):
             cf_stale_pb = pb.run_counterfactual(
                 "ptbxl_test",
                 first_rec_meta["idx"],
-                run_name="superdiagnostic_clinical_12lead_cbm_detached",
+                run_name="superdiagnostic_clinical_12lead_cbm_sequential",
                 preset_id="mi",
                 target_condition="NORM",
                 direction="flip",
@@ -557,11 +595,15 @@ class TestExplorerAPI(unittest.TestCase):
             self.assertEqual(pb_gz.health()["mode"], "precalc")
             self.assertEqual(len(pb_gz.get_datasets()["models"]), len(manifest["models"]))
             self.assertEqual(
-                pb_gz.infer("ptbxl_test", first_rec_meta["idx"], run_name="superdiagnostic_clinical_12lead_cbm_detached")["conditions"][0]["prob"],
-                pb.infer("ptbxl_test", first_rec_meta["idx"], run_name="superdiagnostic_clinical_12lead_cbm_detached")["conditions"][0]["prob"],
+                pb_gz.infer("ptbxl_test", first_rec_meta["idx"], run_name="superdiagnostic_clinical_12lead_cbm_sequential")["conditions"][0]["prob"],
+                pb.infer("ptbxl_test", first_rec_meta["idx"], run_name="superdiagnostic_clinical_12lead_cbm_sequential")["conditions"][0]["prob"],
+            )
+            self.assertEqual(
+                pb_gz.infer("ptbxl_test", first_rec_meta["idx"], run_name="superdiagnostic_clinical_12lead_cbm_detached")["model_type"],
+                "cbm_sequential",
             )
             self.assertGreater(
-                len(pb_gz.run_counterfactual("ptbxl_test", first_rec_meta["idx"], run_name="superdiagnostic_clinical_12lead_cbm_detached", preset_id="mi", direction="flip")["overrides_raw"]),
+                len(pb_gz.run_counterfactual("ptbxl_test", first_rec_meta["idx"], run_name="superdiagnostic_clinical_12lead_cbm_sequential", preset_id="mi", direction="flip")["overrides_raw"]),
                 0,
             )
             with self.assertRaises(HTTPException) as ctx_gz_404:
@@ -572,10 +614,22 @@ class TestExplorerAPI(unittest.TestCase):
             self.assertTrue((unpacked_out / "index.html").is_file())
             html_unpacked = (unpacked_out / "index.html").read_text(encoding="utf-8")
             self.assertIn("window.ECG_STATIC_MODE = true", html_unpacked)
-            self.assertIn("Concept Bottleneck Model", html_unpacked)
-            self.assertIn("Concept Embedding Model", html_unpacked)
-            self.assertIn("arch-view-training", html_unpacked)
-            self.assertIn("2-Stage Sequential Training", html_unpacked)
+            self.assertIn("tab-btn-overview", html_unpacked)
+            self.assertIn("tab-overview", html_unpacked)
+            self.assertIn("best-models-drawer", html_unpacked)
+            self.assertIn("record-browser-drawer", html_unpacked)
+            self.assertIn("tab-architecture", html_unpacked)
+            self.assertIn("arch-card-cbm_independent", html_unpacked)
+            self.assertIn("arch-card-cbm_sequential", html_unpacked)
+            self.assertIn("arch-card-cem", html_unpacked)
+            self.assertIn("arch-training-section", html_unpacked)
+            self.assertIn("cbm-training-procedures", html_unpacked)
+            self.assertIn("Independent CBM", html_unpacked)
+            self.assertIn('data-try-family="cbm_independent"', html_unpacked)
+            self.assertIn('data-arch-family="cbm_independent"', html_unpacked)
+            self.assertIn("train-card-independent", html_unpacked)
+            self.assertIn('data-try-family="multitask"', html_unpacked)
+            self.assertIn("ConceptEmbeddingLayer.mix()", html_unpacked)
             self.assertTrue((unpacked_out / "static" / "precalc" / "manifest.json").is_file())
             self.assertTrue((unpacked_out / "static" / "precalc" / "benchmarks.json").is_file())
             self.assertTrue((unpacked_out / "assets" / "concept_pruning.png").is_file())
@@ -592,6 +646,28 @@ class TestExplorerAPI(unittest.TestCase):
         self.assertEqual(exp_cfg.get("installCommand"), "true")
         self.assertIn("build_vercel_from_precalc.py", exp_cfg.get("buildCommand", ""))
         self.assertEqual(exp_cfg.get("outputDirectory"), "vercel")
+
+        run_sh = Path("explorer/run.sh").read_text(encoding="utf-8")
+        self.assertIn("--precalc", run_sh)
+        self.assertIn("EXPLORER_MODE", run_sh)
+
+        # Verify shared ECG_* / EXPLORER_MODE env-var aliases & live override
+        old_env = {k: os.environ.get(k) for k in ("EXPLORER_MODE", "ECG_EXPLORER_MODE", "PRECALC_DIR", "EXPLORER_PRECALC_DIR", "ECG_PRECALC_DIR")}
+        try:
+            for k in old_env:
+                os.environ.pop(k, None)
+            os.environ["ECG_EXPLORER_MODE"] = "live"
+            self.assertIsNone(explorer_app_mod._detect_precalc_dir())
+            os.environ["ECG_EXPLORER_MODE"] = "precalc"
+            os.environ["ECG_PRECALC_DIR"] = "explorer/precalc"
+            detected = explorer_app_mod._detect_precalc_dir()
+            self.assertEqual(detected, (explorer_app_mod.REPO_ROOT / "explorer" / "precalc"))
+        finally:
+            for k, v in old_env.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ from src.data.repo_bridge import _compute_ptbxl_label_matrices, map_ood_labels
 from src.utils import RHYTHM_NAMES, SUBCLASS_NAMES, SUPERCLASS_NAMES
 
 DEV_CACHE = Path("data/cache/dev")
+DEV_CACHE_500 = Path("data/cache/dev_500hz")
 
 
 class TestLabelMappings(unittest.TestCase):
@@ -116,6 +117,22 @@ class TestDataCache(unittest.TestCase):
             item = ds_ood[0]
             self.assertTrue(np.isfinite(item["signal"].numpy()).all())
             self.assertEqual(int(item["meta"]["is_clean"]), 1)
+
+    @unittest.skipUnless((DEV_CACHE_500 / "ptbxl_train.h5").exists(), "Run build_cache --preset dev --sampling-rate 500 first.")
+    def test_500hz_cache_reused_concept_parity(self) -> None:
+        norm_500 = ConceptNormalizer.load(DEV_CACHE_500 / "normalizer_91.json")
+        ds500 = ECGConditionDataset(
+            DEV_CACHE_500 / "ptbxl_test.h5", task="superdiagnostic", concept_set="clinical_12lead", normalizer=norm_500
+        )
+        self.assertEqual(ds500.sampling_rate, 500)
+        self.assertEqual(ds500.shift_max, 125)
+        item = ds500[0]
+        self.assertEqual(tuple(item["signal"].shape), (12, 5000))
+
+        with h5py.File(DEV_CACHE / "ptbxl_test.h5", "r") as f100, h5py.File(DEV_CACHE_500 / "ptbxl_test.h5", "r") as f500:
+            self.assertEqual(list(f100["record_id"][:]), list(f500["record_id"][:]))
+            self.assertTrue(np.allclose(f100["concepts_raw"][:], f500["concepts_raw"][:]))
+            self.assertTrue(np.allclose(f100["concept_mask"][:], f500["concept_mask"][:]))
 
 
 if __name__ == "__main__":

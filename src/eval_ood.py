@@ -4,7 +4,7 @@ Evaluates mapped condition performance using per-cohort ``target_mask``, 500 Hz 
 fidelity (``r``, MAE, F1), and ground-truth signal-concept interventions.
 
 Usage:
-    .venv/bin/python -m src.eval_ood --run-dir runs/dev/superdiagnostic_clinical_12lead_cbm_detached --cache-dir data/cache/dev
+    .venv/bin/python -m src.eval_ood --run-dir runs/dev/superdiagnostic_clinical_12lead_cbm_sequential --cache-dir data/cache/dev
 """
 from __future__ import annotations
 
@@ -126,7 +126,7 @@ def evaluate_ood(
                 c_rs.append(float(c_res["continuous_r"]))  # type: ignore[arg-type]
 
         # GT 500 Hz signal-concept intervention for bottleneck models (respecting concept_mask)
-        if model.model_type in {"cbm_detached", "cbm_joint", "cem"} and "c_act" in preds and mapped_classes:
+        if model.model_type in {"cbm_independent", "cbm_sequential", "cbm_joint", "cem"} and "c_act" in preds and mapped_classes:
             c_used_gt = np.where(preds["c_mask"] > 0.5, preds["c_gt_norm"], preds["c_act"])
             probs_gt = _predict_probs_from_concepts_batched(
                 model,
@@ -162,6 +162,7 @@ def evaluate_ood(
         "model_type": model.model_type,
         "concept_set": cset_name,
         "task": model.task,
+        "input_sr": int(model.input_sr),
         "num_classes": len(class_names),
         "class_names": class_names,
         "total_ood_records": total_n,

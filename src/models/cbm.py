@@ -1,4 +1,4 @@
-"""Five ECG Condition model families: cbm_detached, cbm_joint, cem, multitask, blackbox."""
+"""Six ECG Condition model families: cbm_independent, cbm_sequential, cbm_joint, cem, multitask, blackbox."""
 from __future__ import annotations
 
 import math
@@ -10,7 +10,14 @@ import torch.nn as nn
 from src.concepts.schema import ConceptSchema
 from src.models.encoder import SEResNet1D
 
-MODEL_TYPES: Tuple[str, ...] = ("cbm_detached", "cbm_joint", "cem", "multitask", "blackbox")
+MODEL_TYPES: Tuple[str, ...] = ("cbm_independent", "cbm_sequential", "cbm_joint", "cem", "multitask", "blackbox")
+MODEL_TYPE_ALIASES: Dict[str, str] = {"cbm_detached": "cbm_sequential"}
+
+
+def normalize_model_type(model_type: str) -> str:
+    """Map legacy alias model identifiers (e.g. ``cbm_detached``) to canonical names (``cbm_sequential``)."""
+    m = str(model_type).strip()
+    return MODEL_TYPE_ALIASES.get(m, m)
 
 
 class ConceptHead(nn.Module):
@@ -18,7 +25,7 @@ class ConceptHead(nn.Module):
 
     Activations:
     - `presence` / `binary` -> `sigmoid` in [0, 1]
-    - `angle_deg` -> `pi * tanh` in (-pi, pi)
+    - `angle_deg` -> `atan2(u_sin, u_cos)` from predicted circular `(sin θ, cos θ)` vectors in `(-pi, pi]`
     - `continuous` -> linear
     """
 
@@ -33,6 +40,10 @@ class ConceptHead(nn.Module):
         )
         self.mu_head = nn.Linear(hdim, num_concepts)
         self.logvar_head = nn.Linear(hdim, num_concepts)
+        self.n_angles = len(schema.angle_indices)
+        self.angle_vec_head: Optional[nn.Linear] = (
+            nn.Linear(hdim, 2 * self.n_angles) if self.n_angles > 0 else None
+        )
 
         self.register_buffer(
             "is_prob",
@@ -43,7 +54,9 @@ class ConceptHead(nn.Module):
             torch.tensor([s.kind == "angle_deg" for s in schema.specs], dtype=torch.bool),
         )
 
-    def forward(self, z: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    def forward_with_angles(
+        self, z: torch.Tensor
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, Optional[torch.Tensor]]:
         h = self.proj(z)
         raw = self.mu_head(h)
         logvar = torch.clamp(self.logvar_head(h), min=-6.0, max=4.0)
@@ -51,16 +64,25 @@ class ConceptHead(nn.Module):
         act = raw.clone()
         if self.is_prob.any():
             act[:, self.is_prob] = torch.sigmoid(raw[:, self.is_prob])
-        if self.is_angle.any():
-            act[:, self.is_angle] = math.pi * torch.tanh(raw[:, self.is_angle])
+        angle_vec: Optional[torch.Tensor] = None
+        if self.is_angle.any() and self.angle_vec_head is not None:
+            angle_vec = self.angle_vec_head(h).view(h.shape[0], self.n_angles, 2)
+            u_sin = angle_vec[..., 0]
+            u_cos = angle_vec[..., 1] + 1e-6 * (angle_vec[..., 1].abs() < 1e-6).to(angle_vec.dtype)
+            act[:, self.is_angle] = torch.atan2(u_sin, u_cos)
+        return raw, act, logvar, angle_vec
+
+    def forward(self, z: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        raw, act, logvar, _ = self.forward_with_angles(z)
         return raw, act, logvar
 
 
 class ConceptEmbeddingLayer(nn.Module):
-    """Non-saturating Concept Embedding Layer for presence/binary and continuous/angular concepts.
+    """Non-saturating Concept Embedding Layer for presence/binary, continuous, and periodic angular concepts.
 
     - `presence` / `binary`: `p_k * c_k^+ + (1 - p_k) * c_k^-`
-    - `continuous` / `angle_deg`: `g_k * c_k^+ + (1 - g_k) * c_k^- + z_k * w_k`, where `g_k = sigmoid(z_k)`
+    - `angle_deg`: `0.5*(1+cos θ)*c_k^+ + (1-0.5*(1+cos θ))*c_k^- + sin θ * w_k`
+    - `continuous`: `sigmoid(z_k)*c_k^+ + (1-sigmoid(z_k))*c_k^- + z_k * w_k`
     """
 
     def __init__(self, latent_dim: int, schema: ConceptSchema, emb_size: int = 16) -> None:
@@ -82,6 +104,10 @@ class ConceptEmbeddingLayer(nn.Module):
             "is_prob",
             torch.tensor([s.kind in ("presence", "binary") for s in schema.specs], dtype=torch.bool),
         )
+        self.register_buffer(
+            "is_angle",
+            torch.tensor([s.kind == "angle_deg" for s in schema.specs], dtype=torch.bool),
+        )
 
     def get_pair_embeddings(self, z: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
         B = z.shape[0]
@@ -96,11 +122,15 @@ class ConceptEmbeddingLayer(nn.Module):
     ) -> torch.Tensor:
         """Mix concept polarity embeddings `(B, K, E)` using activated concepts `(B, K)`."""
         prob_mask = self.is_prob.unsqueeze(0)  # (1, K)
-        gate = torch.where(prob_mask, c_act, torch.sigmoid(c_act)).unsqueeze(-1)
+        ang_mask = self.is_angle.unsqueeze(0)  # (1, K)
+        gate_cont = torch.sigmoid(c_act)
+        gate_ang = 0.5 * (1.0 + torch.cos(c_act))
+        gate = torch.where(prob_mask, c_act, torch.where(ang_mask, gate_ang, gate_cont)).unsqueeze(-1)
         mixed = gate * c_pos + (1.0 - gate) * c_neg
 
         if (~self.is_prob).any():
-            cont_scale = torch.where(prob_mask, torch.zeros_like(c_act), c_act).unsqueeze(-1)
+            lin_val = torch.where(ang_mask, torch.sin(c_act), c_act)
+            cont_scale = torch.where(prob_mask, torch.zeros_like(c_act), lin_val).unsqueeze(-1)
             mixed = mixed + cont_scale * self.w_cont.unsqueeze(0)
 
         return mixed.reshape(c_act.shape[0], self.K * self.emb_size)
@@ -139,7 +169,7 @@ class TaskHead(nn.Module):
 
 
 class ECGConditionModel(nn.Module):
-    """Unified wrapper for all 5 multi-label ECG condition model families."""
+    """Unified wrapper for all 6 multi-label ECG condition model families."""
 
     def __init__(
         self,
@@ -153,8 +183,10 @@ class ECGConditionModel(nn.Module):
         mc_dropout_rate: float = 0.1,
         task_hidden_dim: int = 0,
         in_channels: int = 12,
+        input_sr: int = 100,
     ) -> None:
         super().__init__()
+        model_type = normalize_model_type(model_type)
         if model_type not in MODEL_TYPES:
             raise ValueError(f"Unknown model_type '{model_type}', expected one of {MODEL_TYPES}")
         if model_type != "blackbox" and schema is None:
@@ -167,12 +199,14 @@ class ECGConditionModel(nn.Module):
         self.base_channels = int(base_channels)
         self.emb_size = int(emb_size)
         self.task_hidden_dim = int(task_hidden_dim)
+        self.input_sr = int(input_sr)
 
         self.encoder = SEResNet1D(
             in_channels=in_channels,
             base_channels=base_channels,
             dropout=dropout,
             mc_dropout_rate=mc_dropout_rate,
+            input_sr=self.input_sr,
         )
         latent_dim = self.encoder.latent_dim
 
@@ -185,10 +219,22 @@ class ECGConditionModel(nn.Module):
             else None
         )
 
-        if model_type in {"cbm_detached", "cbm_joint"}:
+        angle_flags = (
+            [s.kind == "angle_deg" for s in schema.specs]
+            if schema is not None
+            else []
+        )
+        self.register_buffer(
+            "_linear_is_angle",
+            torch.tensor(angle_flags, dtype=torch.bool),
+            persistent=False,
+        )
+
+        if model_type in {"cbm_independent", "cbm_sequential", "cbm_joint"}:
             assert schema is not None
+            cbm_in_dim = schema.num_concepts + len(schema.angle_indices)
             self.task_head = TaskHead(
-                in_dim=schema.num_concepts,
+                in_dim=cbm_in_dim,
                 num_classes=self.num_classes,
                 hidden_dim=self.task_hidden_dim,
                 dropout=dropout,
@@ -210,6 +256,20 @@ class ECGConditionModel(nn.Module):
                 dropout=dropout,
             )
 
+    def expand_concepts_for_linear(self, c_used: torch.Tensor) -> torch.Tensor:
+        """Expand `(B, K)` concepts into linear features with `(sin θ, cos θ)` for angles."""
+        if self.schema is None or not self._linear_is_angle.any():
+            return c_used
+        parts = []
+        for k, spec in enumerate(self.schema.specs):
+            col = c_used[:, k]
+            if spec.kind == "angle_deg":
+                parts.append(torch.sin(col).unsqueeze(-1))
+                parts.append(torch.cos(col).unsqueeze(-1))
+            else:
+                parts.append(col.unsqueeze(-1))
+        return torch.cat(parts, dim=-1)
+
     def forward(
         self,
         x: torch.Tensor,
@@ -228,18 +288,24 @@ class ECGConditionModel(nn.Module):
             return out
 
         assert self.concept_head is not None
-        concept_raw, concept_act, concept_logvar = self.concept_head(z)
+        concept_raw, concept_act, concept_logvar, angle_vec = self.concept_head.forward_with_angles(z)
         out["concept_raw"] = concept_raw
         out["concept_act"] = concept_act
         out["concept_logvar"] = concept_logvar
+        if angle_vec is not None:
+            out["angle_vec"] = angle_vec
 
         if self.model_type == "multitask":
             out["task_logits"] = self.task_head(z)
             return out
 
         c_used = concept_act
-        if self.model_type == "cbm_detached":
+        if self.model_type in {"cbm_independent", "cbm_sequential"}:
             c_used = c_used.detach()
+        elif self.training and gt_mask is not None:
+            # Detach unsupervised (mask == 0) concept slots so task gradients cannot smuggle cues
+            obs_b = gt_mask.to(device=c_used.device) > 0.5
+            c_used = torch.where(obs_b, c_used, c_used.detach())
 
         if concept_override is not None:
             override_cast = concept_override.to(dtype=c_used.dtype, device=c_used.device)
@@ -271,7 +337,7 @@ class ECGConditionModel(nn.Module):
             out["cem_mixed"] = cem_mixed
             out["task_logits"] = self.task_head(cem_mixed)
         else:
-            out["task_logits"] = self.task_head(c_used)
+            out["task_logits"] = self.task_head(self.expand_concepts_for_linear(c_used))
 
         return out
 
@@ -282,8 +348,8 @@ class ECGConditionModel(nn.Module):
         c_neg: Optional[torch.Tensor] = None,
     ) -> torch.Tensor:
         """Compute task logits directly from an intervened or ground-truth concept tensor."""
-        if self.model_type in {"cbm_detached", "cbm_joint"}:
-            return self.task_head(c_act)
+        if self.model_type in {"cbm_independent", "cbm_sequential", "cbm_joint"}:
+            return self.task_head(self.expand_concepts_for_linear(c_act))
         if self.model_type == "cem":
             assert self.cem_layer is not None
             if c_pos is None or c_neg is None:
@@ -358,12 +424,19 @@ class ECGConditionModel(nn.Module):
         return res
 
 
-def build_model(cfg: dict, schema: Optional[ConceptSchema], num_classes: int) -> ECGConditionModel:
+def build_model(
+    cfg: dict,
+    schema: Optional[ConceptSchema],
+    num_classes: int,
+    input_sr: Optional[int] = None,
+) -> ECGConditionModel:
     """Instantiate `ECGConditionModel` from parsed YAML config dict."""
     mcfg = cfg.get("model", {})
     tcfg = cfg.get("training", {})
+    dcfg = cfg.get("data", {})
+    sr = int(input_sr if input_sr is not None else dcfg.get("sampling_rate", 100))
     return ECGConditionModel(
-        model_type=str(mcfg.get("type", "cbm_detached")),
+        model_type=str(mcfg.get("type", "cbm_sequential")),
         schema=schema,
         task=str(tcfg.get("task", "superdiagnostic")),
         num_classes=int(num_classes),
@@ -373,4 +446,5 @@ def build_model(cfg: dict, schema: Optional[ConceptSchema], num_classes: int) ->
         mc_dropout_rate=float(mcfg.get("mc_dropout_rate", 0.1)),
         task_hidden_dim=int(mcfg.get("task_hidden_dim", 0)),
         in_channels=int(mcfg.get("in_channels", 12)),
+        input_sr=sr,
     )

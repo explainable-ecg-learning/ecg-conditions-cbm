@@ -1,8 +1,8 @@
 # Tasks: 12-Lead ECG Multi-Label Cardiac Conditions Concept Bottleneck Models (ECG-Conditions-CBM)
 
-- **Spec**: [`spec.md`](spec.md) (`v0.8`)
+- **Spec**: [`spec.md`](spec.md) (`v1.1`)
 - **Evidence**: [`evidence.md`](evidence.md)
-- **Updated**: `2026-12-16`
+- **Updated**: `2026-12-18`
 
 ## Status Summary
 
@@ -27,6 +27,13 @@
 | `T17` | Extend Explorer with pruning, relations, SOTA & figures | `done` | `T16` |
 | `T18` | Add predefined & auto-steered counterfactuals in Explorer | `done` | `T17` |
 | `T19` | Precalculated Explorer artifacts & fast-deploy mode | `done` | `T18` |
+| `T20` | `cbm_independent` (Independent CBM) family, 35-run matrix, figures & Explorer | `done` | `T19` |
+| `T21` | Core upgrades: circular `(sin θ, cos θ)` angles, `mask==0` detach, `--init-stage1-from`, `500 Hz` encoder/cache | `done` | `T20` |
+| `T22` | Full `100 Hz` concept-run retrain (`32` runs) + native `500 Hz` paired suite (`10` runs) & pruning refresh | `done` | `T21` |
+| `T23` | Empirical Concept–Task Relationships (`src/concept_relationships.py`), collector & `12` figures | `done` | `T22` |
+| `T24` | Explorer UI overhaul (`Overview` tab, collapsible drawers, `100/500 Hz` routing) & precalc/Vercel rebuild | `done` | `T23` |
+| `T25` | Expanded test suite (`test_relationships.py` + regression checks), hygiene & doc sync | `done` | `T24` |
+| `T26` | Rename canonical `cbm_detached` → `cbm_sequential` across code, runs, plots, Explorer & docs | `done` | `T25` |
 
 ---
 
@@ -162,6 +169,55 @@
 - **Files**: `explorer/precalc_backend.py`, `explorer/build_vercel.py`, `explorer/app.py`, `explorer/static/main.js`, `explorer/requirements-precalc.txt`, `explorer/Dockerfile.precalc`, `explorer/docker-compose.precalc.yml`, `tests/test_explorer.py`, `experiments/results/concept_relations.json`, `explorer/vercel/`, `README.md`, `.agents/spec.md`, `.agents/tasks.md`, `.agents/evidence.md`
 - **Done when**: `PrecalcBackend` serves all Explorer endpoints without PyTorch/HDF5; `build_vercel.py` runs batched GPU inference, precomputes counterfactuals, emits chunked `static/precalc/` (`manifest.json`, `benchmarks.json`, `models/*.json`, `records/*.json`), supports `--reuse-precalc` & `--write-relations`, and stays `< 50 MB`; `main.js` lazy-loads chunked `static/precalc/`; `Dockerfile.precalc` / `docker-compose.precalc.yml` validate; and `unittest discover -s tests -v` passes (`0` skipped).
 - **Run**: `.venv/bin/python explorer/build_vercel.py --cache-dir data/cache/full --runs-dir runs/full --out-dir explorer/vercel --write-relations && du -sh explorer/vercel && docker compose -f explorer/docker-compose.precalc.yml config -q && .venv/bin/python -m unittest discover -s tests -v`
+
+## T20: `cbm_independent` (Independent CBM) family, 35-run matrix, figures & Explorer
+- **Status**: `done`
+- **Depends on**: `T19`
+- **Files**: `src/models/cbm.py`, `src/train.py`, `src/evaluate.py`, `src/eval_ood.py`, `src/prune_concepts.py`, `src/visualize.py`, `experiments/run_all.sh`, `explorer/app.py`, `explorer/build_vercel.py`, `explorer/index.html`, `explorer/static/*`, `explorer/build_vercel_from_precalc.py`, `tests/test_models.py`, `tests/test_explorer.py`, `assets/`, `experiments/results/*`, `README.md`, `.agents/spec.md`, `.agents/tasks.md`, `.agents/evidence.md`
+- **Done when**: `cbm_independent` (`Stage 1 L_concept → freeze → Stage 2 TaskHead on c_gt_norm`, composed `g(f(x))` at test time) trains & evaluates all `8` new runs (`35` total) across PTB-XL Fold 10 + `117,857` OOD records; `summary.{json,md}` and all `10` PNG figures regenerate cleanly; Explorer (`precalc/`, `vercel/`, live FastAPI) serves all `35` runs (`< 50 MB`); and `unittest discover -s tests -v` passes (`0` skipped).
+- **Run**: `bash experiments/run_all.sh --preset full --skip-cache --gpu0 0 --gpu1 1 --workers 16 && .venv/bin/python explorer/build_vercel.py --cache-dir data/cache/full --runs-dir runs/full --out-dir explorer/vercel --precalc-dir explorer/precalc --write-relations && .venv/bin/python -m unittest discover -s tests -v`
+
+## T21: Core upgrades: circular `(sin θ, cos θ)` angles, `mask==0` detach, `--init-stage1-from`, `500 Hz` encoder/cache
+- **Status**: `done`
+- **Depends on**: `T20`
+- **Files**: `src/models/encoder.py`, `src/models/cbm.py`, `src/models/losses.py`, `src/data/build_cache.py`, `src/data/datasets.py`, `src/train.py`, `src/evaluate.py`, `src/eval_ood.py`, `src/prune_concepts.py`, `configs/dev_500hz.yaml`, `configs/ptbxl_clinical_12lead_500hz.yaml`, `tests/test_models.py`, `tests/test_data.py`
+- **Done when**: Circular `(sin θ, cos θ)` heads & linear expansion, `mask == 0` gradient detach in `cbm_joint`/`cem`, unobserved continuous prior (`0.05`) + unit-circle reg (`1e-3`), `--init-stage1-from` Stage-1 reuse, `cbm_sequential` alias, and `500 Hz` `SEResNet1D` + `--reuse-concepts-from` cache builder pass dev smoke (`100` & `500 Hz`) and `unittest` suites.
+- **Run**: `.venv/bin/python -m src.data.build_cache --preset dev --sampling-rate 500 --reuse-concepts-from data/cache/dev --out-dir data/cache/dev_500hz && .venv/bin/python -m unittest tests/test_schema.py tests/test_data.py tests/test_models.py tests/test_eval.py tests/test_pruning.py -v`
+
+## T22: Full `100 Hz` concept-run retrain (`32` runs) + native `500 Hz` paired suite (`10` runs) & pruning refresh
+- **Status**: `done`
+- **Depends on**: `T21`
+- **Files**: `experiments/run_all.sh`, `experiments/run_500hz.sh`, `data/cache/full_500hz/`, `runs/full/`, `experiments/results/concept_pruning.*`
+- **Done when**: All `32` `100 Hz` concept runs retrain/evaluate cleanly (`cbm_independent` via `--init-stage1-from`), `full_500hz` cache + `10` paired `500 Hz` `clinical_12lead` runs complete (`45` total runs), and `src.prune_concepts` refreshes `concept_pruning.{json,md}`.
+- **Run**: `bash experiments/run_all.sh --preset full --skip-cache --gpu0 0 --gpu1 1 --workers 16 && bash experiments/run_500hz.sh --preset full --gpu0 0 --gpu1 1 --workers 16 && CUDA_VISIBLE_DEVICES=0 .venv/bin/python -m src.prune_concepts --runs-dir runs/full --cache-dir data/cache/full --out-dir experiments/results --eval-ood --batch-size 512`
+
+## T23: Empirical Concept–Task Relationships (`src/concept_relationships.py`), collector & `12` figures
+- **Status**: `done`
+- **Depends on**: `T22`
+- **Files**: `src/concept_relationships.py`, `experiments/collect_results.py`, `experiments/results/concept_task_relationships.{json,md}`, `experiments/results/summary.{json,md}`, `src/visualize.py`, `assets/*.png`
+- **Done when**: `src/concept_relationships.py` computes univariate AUROC/Mardia `R`, 11-group Standalone & LOGO predictions, cross-cohort OOD consistency, `60×60` collinearity, and model-vs-GT alignment; `collect_results.py` reports `45` runs + `100 vs 500 Hz` table; `src.visualize` renders `12` verified 300-DPI PNGs in `assets/`.
+- **Run**: `.venv/bin/python -m src.concept_relationships --cache-dir data/cache/full --runs-dir runs/full --out-dir experiments/results && .venv/bin/python experiments/collect_results.py --runs-dir runs/full --out-dir experiments/results && .venv/bin/python -m src.visualize --runs-dir runs/full --summary experiments/results/summary.json --relationships experiments/results/concept_task_relationships.json --out-dir assets`
+
+## T24: Explorer UI overhaul (`Overview` tab, collapsible drawers, `100/500 Hz` routing) & precalc/Vercel rebuild
+- **Status**: `done`
+- **Depends on**: `T23`
+- **Files**: `explorer/app.py`, `explorer/precalc_backend.py`, `explorer/build_vercel.py`, `explorer/index.html`, `explorer/static/styles.css`, `explorer/static/main.js`, `explorer/precalc/`, `explorer/vercel/`, `experiments/results/concept_relations.json`
+- **Done when**: Explorer serves `Overview` Landing Guide tab, decluttered `Workspace` with collapsible drawers & `100/500 Hz` routing, circular `(sin θ, cos θ)` parity `< 1e-3`, interactive LOGO/relationship charts, `12` PNGs, and builds `explorer/vercel/` (`< 50 MB`) + `explorer/precalc/` across all `45` runs.
+- **Run**: `.venv/bin/python explorer/build_vercel.py --cache-dir data/cache/full --cache-dir-500hz data/cache/full_500hz --runs-dir runs/full --out-dir explorer/vercel --precalc-dir explorer/precalc --write-relations && (cd explorer && python3 build_vercel_from_precalc.py --precalc-dir precalc --out-dir vercel) && du -sh explorer/vercel`
+
+## T25: Expanded test suite (`test_relationships.py` + regression checks), hygiene & doc sync
+- **Status**: `done`
+- **Depends on**: `T24`
+- **Files**: `tests/test_relationships.py`, `tests/test_models.py`, `tests/test_data.py`, `tests/test_explorer.py`, `.agents/tasks.md`, `.agents/evidence.md`, `README.md`
+- **Done when**: Full `unittest discover -s tests -v` passes (`0` failures, `0` skipped), dry-runs pass (`35` + `10` jobs), and `.agents/{spec,tasks,evidence}.md` + `README.md` match all observed metrics & bundle sizes.
+- **Run**: `.venv/bin/python -m unittest discover -s tests -v && bash experiments/run_all.sh --dry-run > /dev/null && bash experiments/run_500hz.sh --dry-run > /dev/null`
+
+## T26: Rename canonical `cbm_detached` → `cbm_sequential` across code, runs, plots, Explorer & docs
+- **Status**: `done`
+- **Depends on**: `T25`
+- **Files**: `src/`, `configs/*.yaml`, `experiments/`, `runs/`, `assets/`, `explorer/`, `tests/`, `README.md`, `.agents/`
+- **Done when**: Canonical model type `cbm_sequential` replaces `cbm_detached` across `MODEL_TYPES`, configs, scripts, migrated run checkpoints/artifacts (`cbm_detached` retained only as backwards-compatible alias), regenerated results/plots/Explorer bundles (`< 50 MB`), docs, and full `unittest discover -s tests -v` passes (`0` failures, `0` skipped).
+- **Run**: `bash experiments/run_all.sh --dry-run > /dev/null && bash experiments/run_500hz.sh --dry-run > /dev/null && CACHE_DIR=data/cache/dev RUNS_DIR=runs/dev .venv/bin/python -m unittest discover -s tests -v`
 
 ---
 

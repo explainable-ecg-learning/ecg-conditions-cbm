@@ -372,3 +372,59 @@ class ConceptNormalizer:
     @classmethod
     def load(cls, path: str | Path) -> "ConceptNormalizer":
         return cls.from_dict(json.loads(Path(path).read_text()))
+
+
+def expand_linear_features_np(
+    c_arr: np.ndarray,
+    specs: Sequence[ConceptSpec],
+) -> np.ndarray:
+    """Expand `(N, K)` normalized concepts into linear TaskHead features with `(sin θ, cos θ)` for angles."""
+    arr = np.asarray(c_arr, dtype=np.float32)
+    if arr.ndim != 2 or arr.shape[1] != len(specs):
+        raise ValueError(f"Expected shape (N, {len(specs)}), got {arr.shape}")
+    if not any(s.kind == "angle_deg" for s in specs):
+        return arr
+    parts: List[np.ndarray] = []
+    for k, spec in enumerate(specs):
+        col = arr[:, k : k + 1]
+        if spec.kind == "angle_deg":
+            parts.append(np.sin(col))
+            parts.append(np.cos(col))
+        else:
+            parts.append(col)
+    return np.concatenate(parts, axis=1).astype(np.float32)
+
+
+def collapse_linear_weights_to_concepts(
+    w_mat: np.ndarray,
+    specs: Sequence[ConceptSpec],
+    signed: bool = True,
+) -> np.ndarray:
+    """Collapse linear `(C, K + n_angles)` TaskHead weights back to `(C, K)` per-concept weights."""
+    w = np.asarray(w_mat, dtype=np.float64)
+    n_angles = sum(1 for s in specs if s.kind == "angle_deg")
+    K = len(specs)
+    if w.ndim != 2:
+        raise ValueError(f"Expected 2D weight matrix, got shape {w.shape}")
+    if w.shape[1] == K:
+        return w.copy()
+    if w.shape[1] != K + n_angles:
+        raise ValueError(f"Expected weight width {K} or {K + n_angles}, got {w.shape[1]}")
+
+    out = np.zeros((w.shape[0], K), dtype=np.float64)
+    col_idx = 0
+    for k, spec in enumerate(specs):
+        if spec.kind == "angle_deg":
+            w_sin = w[:, col_idx]
+            w_cos = w[:, col_idx + 1]
+            mag = np.hypot(w_sin, w_cos)
+            if signed:
+                dom_sign = np.where(np.abs(w_sin) >= 1e-8, np.sign(w_sin), np.where(w_cos < 0, -1.0, 1.0))
+                out[:, k] = dom_sign * mag
+            else:
+                out[:, k] = mag
+            col_idx += 2
+        else:
+            out[:, k] = w[:, col_idx]
+            col_idx += 1
+    return out

@@ -2,12 +2,12 @@
 
 Supports `--task superdiagnostic|subdiagnostic|rhythm`,
 `--concept-set minimal|rich|clinical_12lead|hybrid`,
-2-stage sequential training for `cbm_detached`, RandInt, BF16/TF32, cosine LR,
+2-stage independent (`cbm_independent`) & sequential (`cbm_sequential`) training, RandInt, BF16/TF32, cosine LR,
 early stopping, and val-tuned per-class F1 thresholds.
 
 Usage:
     .venv/bin/python -m src.train --config configs/dev.yaml --task superdiagnostic \
-        --concept-set clinical_12lead --model-type cbm_detached --run-dir runs/dev_cbm_detached
+        --concept-set clinical_12lead --model-type cbm_sequential --run-dir runs/dev_cbm_sequential
 """
 from __future__ import annotations
 
@@ -25,7 +25,13 @@ import yaml
 
 from src.concepts.schema import ConceptNormalizer, ConceptSchema, get_concept_schema
 from src.data.datasets import ECGConditionDataset, create_dataloader
-from src.models.cbm import MODEL_TYPES, ECGConditionModel, build_model
+from src.models.cbm import (
+    MODEL_TYPE_ALIASES,
+    MODEL_TYPES,
+    ECGConditionModel,
+    build_model,
+    normalize_model_type,
+)
 from src.models.losses import ConditionCBMLoss, compute_pos_weight
 from src.utils import (
     TASK_NAMES,
@@ -91,6 +97,7 @@ def _evaluate_split(
                     out["concept_logvar"],
                     b["concepts_norm"],
                     b["concept_mask"],
+                    angle_vec=out.get("angle_vec"),
                 )
                 c_losses.append(float(c_loss.item()))
 
@@ -128,6 +135,52 @@ def _evaluate_split(
     return metrics, val_thresholds
 
 
+@torch.no_grad()
+def _evaluate_gt_concepts_split(
+    model: ECGConditionModel,
+    loader,
+    loss_fn: ConditionCBMLoss,
+    class_names: Sequence[str],
+    device: torch.device,
+    use_amp: bool,
+) -> Dict[str, float]:
+    """Evaluate TaskHead directly on ground-truth normalized concepts `c_gt_norm` (for `cbm_independent`)."""
+    model.eval()
+    t_losses: List[float] = []
+    probs_all, targets_all, tmasks_all = [], [], []
+    for raw_batch in loader:
+        b = _move_batch(raw_batch, device)
+        with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
+            logits = model.task_head(model.expand_concepts_for_linear(b["concepts_norm"]))
+            t_loss = loss_fn.compute_task_loss(
+                logits, b["targets"], target_mask=b["target_mask"]
+            )
+        t_losses.append(float(t_loss.item()))
+        probs_all.append(torch.sigmoid(logits.float()).cpu().numpy())
+        targets_all.append(b["targets"].float().cpu().numpy())
+        tmasks_all.append(b["target_mask"].float().cpu().numpy())
+
+    y_prob = np.concatenate(probs_all, axis=0)
+    y_true = np.concatenate(targets_all, axis=0)
+    y_mask = np.concatenate(tmasks_all, axis=0)
+    thr = np.asarray(
+        tune_multilabel_thresholds(y_true, y_prob, target_mask=y_mask),
+        dtype=np.float32,
+    )
+    ml = compute_multilabel_metrics(
+        y_true,
+        y_prob,
+        class_names=list(class_names),
+        thresholds=thr,
+        target_mask=y_mask,
+        compute_ci=False,
+    )
+    return {
+        "val_gt_task_loss": float(np.mean(t_losses)) if t_losses else 0.0,
+        "val_gt_macro_auroc": float(ml.get("macro_auroc", 0.0)),
+    }
+
+
 def _save_checkpoint(
     path: Path,
     model: ECGConditionModel,
@@ -147,6 +200,7 @@ def _save_checkpoint(
             "model_type": model.model_type,
             "task": task,
             "concept_set": concept_set,
+            "input_sr": int(model.input_sr),
             "class_names": list(class_names),
             "normalizer_state": normalizer.to_dict() if normalizer is not None else None,
             "val_thresholds": [float(x) for x in np.asarray(val_thresholds).ravel()],
@@ -157,7 +211,46 @@ def _save_checkpoint(
     )
 
 
-def train_from_config(cfg: dict, run_dir: Path, device: torch.device) -> Dict[str, object]:
+def _load_stage1_weights_into_model(
+    model: ECGConditionModel,
+    init_path: Path,
+    expected_concept_set: str,
+    expected_sr: int,
+    device: torch.device,
+) -> Path:
+    ckpt_file = init_path / "best_model.pt" if init_path.is_dir() else init_path
+    if not ckpt_file.exists():
+        raise FileNotFoundError(f"--init-stage1-from checkpoint not found: {ckpt_file}")
+    ckpt = torch.load(ckpt_file, map_location=device, weights_only=False)
+    src_cset = str(ckpt.get("concept_set") or ckpt.get("config", {}).get("concepts", {}).get("concept_set", ""))
+    src_sr = int(ckpt.get("input_sr") or ckpt.get("config", {}).get("data", {}).get("sampling_rate", 100))
+    if src_cset and src_cset != expected_concept_set:
+        raise ValueError(
+            f"--init-stage1-from concept_set mismatch: checkpoint has '{src_cset}', expected '{expected_concept_set}'"
+        )
+    if src_sr != expected_sr:
+        raise ValueError(
+            f"--init-stage1-from input_sr mismatch: checkpoint has {src_sr} Hz, expected {expected_sr} Hz"
+        )
+    sd = ckpt.get("model_state_dict") or ckpt.get("model_state") or {}
+    s1_sd = {k: v for k, v in sd.items() if k.startswith("encoder.") or k.startswith("concept_head.")}
+    if not s1_sd:
+        raise ValueError(f"No encoder/concept_head weights found in {ckpt_file}")
+    missing, unexpected = model.load_state_dict(s1_sd, strict=False)
+    bad_missing = [k for k in missing if not k.startswith("task_head.") and not k.startswith("cem_layer.")]
+    if bad_missing or unexpected:
+        raise RuntimeError(
+            f"Stage-1 weight load mismatch from {ckpt_file}: missing={bad_missing}, unexpected={unexpected}"
+        )
+    return ckpt_file
+
+
+def train_from_config(
+    cfg: dict,
+    run_dir: Path,
+    device: torch.device,
+    init_stage1_from: Optional[Path] = None,
+) -> Dict[str, object]:
     run_dir.mkdir(parents=True, exist_ok=True)
     tcfg = cfg["training"]
     mcfg = cfg["model"]
@@ -168,8 +261,10 @@ def train_from_config(cfg: dict, run_dir: Path, device: torch.device) -> Dict[st
 
     cache_dir = Path(dcfg["cache_dir"])
     concept_set = str(ccfg["concept_set"])
-    model_type = str(mcfg["type"])
+    model_type = normalize_model_type(str(mcfg["type"]))
+    mcfg["type"] = model_type
     task = str(tcfg["task"])
+    input_sr = int(dcfg.get("sampling_rate", 100))
     class_names = list(get_task_class_names(task))
     num_classes = len(class_names)
 
@@ -204,6 +299,7 @@ def train_from_config(cfg: dict, run_dir: Path, device: torch.device) -> Dict[st
         cfg,
         schema=None if model_type == "blackbox" else schema,
         num_classes=num_classes,
+        input_sr=input_sr,
     ).to(device)
     use_amp = (device.type == "cuda") and bool(tcfg.get("bf16", True))
 
@@ -231,69 +327,86 @@ def train_from_config(cfg: dict, run_dir: Path, device: torch.device) -> Dict[st
     best_auroc = -float("inf")
     rand_int_prob = float(mcfg.get("rand_int_prob", 0.25))
 
-    if model_type == "cbm_detached":
+    if model_type in {"cbm_sequential", "cbm_independent"}:
         s1_epochs = int(tcfg.get("stage1_epochs", 35))
         s2_epochs = int(tcfg.get("stage2_epochs", 25))
         patience = int(tcfg.get("early_stopping_patience", 10))
 
         assert model.concept_head is not None
-        s1_params = list(model.encoder.parameters()) + list(model.concept_head.parameters())
-        opt1 = torch.optim.AdamW(
-            s1_params,
-            lr=float(tcfg.get("lr", 1e-3)),
-            weight_decay=float(tcfg.get("weight_decay", 1e-4)),
-        )
-        sched1 = torch.optim.lr_scheduler.CosineAnnealingLR(
-            opt1, T_max=max(s1_epochs, 1), eta_min=1e-5
-        )
-
-        best_c_loss = float("inf")
-        best_s1_state = copy.deepcopy(model.state_dict())
-        wait = 0
-
-        for ep in range(1, s1_epochs + 1):
-            model.train()
-            tr_c = []
-            for raw_batch in train_loader:
-                b = _move_batch(raw_batch, device)
-                opt1.zero_grad(set_to_none=True)
-                with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
-                    out = model(b["signal"])
-                    loss = loss_fn.compute_concept_loss(
-                        out["concept_raw"],
-                        out["concept_act"],
-                        out["concept_logvar"],
-                        b["concepts_norm"],
-                        b["concept_mask"],
-                    )
-                loss.backward()
-                nn.utils.clip_grad_norm_(s1_params, 2.0)
-                opt1.step()
-                tr_c.append(float(loss.item()))
-            sched1.step()
-
-            vm, _ = _evaluate_split(model, val_loader, loss_fn, class_names, device, use_amp)
-            vm["stage"] = 1
-            vm["epoch"] = ep
-            vm["train_concept_loss"] = float(np.mean(tr_c)) if tr_c else 0.0
-            history.append(vm)
-            print(
-                f"[S1 {ep:02d}/{s1_epochs}] tr_c={vm['train_concept_loss']:.4f} "
-                f"val_c={vm['val_concept_loss']:.4f}"
+        if init_stage1_from is not None:
+            resolved_s1 = _load_stage1_weights_into_model(
+                model, init_stage1_from, expected_concept_set=concept_set, expected_sr=input_sr, device=device
             )
-            if vm["val_concept_loss"] < best_c_loss - 1e-5:
-                best_c_loss = vm["val_concept_loss"]
-                best_s1_state = copy.deepcopy(model.state_dict())
-                wait = 0
-            else:
-                wait += 1
-                if wait >= patience:
-                    print(f"[S1] Early stopping at epoch {ep}")
-                    break
+            s1_vm, _ = _evaluate_split(model, val_loader, loss_fn, class_names, device, use_amp)
+            s1_vm["stage"] = 1
+            s1_vm["epoch"] = 0
+            s1_vm["reused_stage1_from"] = str(resolved_s1)
+            history.append(s1_vm)
+            print(
+                f"[S1 REUSED] loaded frozen encoder+concept_head from {resolved_s1} "
+                f"(val_c={s1_vm['val_concept_loss']:.4f})"
+            )
+        else:
+            s1_params = list(model.encoder.parameters()) + list(model.concept_head.parameters())
+            opt1 = torch.optim.AdamW(
+                s1_params,
+                lr=float(tcfg.get("lr", 1e-3)),
+                weight_decay=float(tcfg.get("weight_decay", 1e-4)),
+            )
+            sched1 = torch.optim.lr_scheduler.CosineAnnealingLR(
+                opt1, T_max=max(s1_epochs, 1), eta_min=1e-5
+            )
 
-        model.load_state_dict(best_s1_state)
+            best_c_loss = float("inf")
+            best_s1_state = copy.deepcopy(model.state_dict())
+            wait = 0
 
-        # Stage 2: Freeze encoder & concept head, train task_head on detached concepts.
+            for ep in range(1, s1_epochs + 1):
+                model.train()
+                tr_c = []
+                for raw_batch in train_loader:
+                    b = _move_batch(raw_batch, device)
+                    opt1.zero_grad(set_to_none=True)
+                    with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
+                        out = model(b["signal"])
+                        loss = loss_fn.compute_concept_loss(
+                            out["concept_raw"],
+                            out["concept_act"],
+                            out["concept_logvar"],
+                            b["concepts_norm"],
+                            b["concept_mask"],
+                            angle_vec=out.get("angle_vec"),
+                        )
+                    loss.backward()
+                    nn.utils.clip_grad_norm_(s1_params, 2.0)
+                    opt1.step()
+                    tr_c.append(float(loss.item()))
+                sched1.step()
+
+                vm, _ = _evaluate_split(model, val_loader, loss_fn, class_names, device, use_amp)
+                vm["stage"] = 1
+                vm["epoch"] = ep
+                vm["train_concept_loss"] = float(np.mean(tr_c)) if tr_c else 0.0
+                history.append(vm)
+                print(
+                    f"[S1 {ep:02d}/{s1_epochs}] tr_c={vm['train_concept_loss']:.4f} "
+                    f"val_c={vm['val_concept_loss']:.4f}"
+                )
+                if vm["val_concept_loss"] < best_c_loss - 1e-5:
+                    best_c_loss = vm["val_concept_loss"]
+                    best_s1_state = copy.deepcopy(model.state_dict())
+                    wait = 0
+                else:
+                    wait += 1
+                    if wait >= patience:
+                        print(f"[S1] Early stopping at epoch {ep}")
+                        break
+
+            model.load_state_dict(best_s1_state)
+
+        # Stage 2: Freeze encoder & concept head.
+        # - cbm_sequential (Sequential): trains task_head on predicted ĉ.detach()
+        # - cbm_independent (Independent): trains task_head on ground-truth c_gt_norm
         for p in model.encoder.parameters():
             p.requires_grad = False
         for p in model.concept_head.parameters():
@@ -318,9 +431,13 @@ def train_from_config(cfg: dict, run_dir: Path, device: torch.device) -> Dict[st
                 b = _move_batch(raw_batch, device)
                 opt2.zero_grad(set_to_none=True)
                 with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
-                    out = model(b["signal"])
+                    if model_type == "cbm_independent":
+                        logits = model.task_head(model.expand_concepts_for_linear(b["concepts_norm"]))
+                    else:
+                        out = model(b["signal"])
+                        logits = out["task_logits"]
                     loss = loss_fn.compute_task_loss(
-                        out["task_logits"], b["targets"], target_mask=b["target_mask"]
+                        logits, b["targets"], target_mask=b["target_mask"]
                     )
                 loss.backward()
                 nn.utils.clip_grad_norm_(s2_params, 2.0)
@@ -329,6 +446,14 @@ def train_from_config(cfg: dict, run_dir: Path, device: torch.device) -> Dict[st
             sched2.step()
 
             vm, val_thr = _evaluate_split(model, val_loader, loss_fn, class_names, device, use_amp)
+            if model_type == "cbm_independent":
+                gt_vm = _evaluate_gt_concepts_split(model, val_loader, loss_fn, class_names, device, use_amp)
+                vm.update(gt_vm)
+                score = float(gt_vm["val_gt_macro_auroc"])
+                extra_log = f" gt_auroc={gt_vm['val_gt_macro_auroc']:.4f}"
+            else:
+                score = float(vm["val_macro_auroc"])
+                extra_log = ""
             vm["stage"] = 2
             vm["epoch"] = ep
             vm["train_task_loss"] = float(np.mean(tr_t)) if tr_t else 0.0
@@ -336,9 +461,8 @@ def train_from_config(cfg: dict, run_dir: Path, device: torch.device) -> Dict[st
             print(
                 f"[S2 {ep:02d}/{s2_epochs}] tr_t={vm['train_task_loss']:.4f} "
                 f"val_t={vm['val_task_loss']:.4f} auroc={vm['val_macro_auroc']:.4f} "
-                f"f1={vm['val_macro_f1']:.4f}"
+                f"f1={vm['val_macro_f1']:.4f}{extra_log}"
             )
-            score = vm["val_macro_auroc"]
             improved = (np.isfinite(score) and score > best_auroc + 1e-5) or (not ckpt_path.exists())
             if improved:
                 if np.isfinite(score):
@@ -455,6 +579,8 @@ def train_from_config(cfg: dict, run_dir: Path, device: torch.device) -> Dict[st
         "model_type": model_type,
         "concept_set": concept_set,
         "task": task,
+        "input_sr": input_sr,
+        "init_stage1_from": str(init_stage1_from) if init_stage1_from is not None else None,
         "class_names": class_names,
         "elapsed_s": round(elapsed, 2),
         "best_val": best_metrics,
@@ -473,7 +599,10 @@ def main() -> None:
         choices=("minimal", "rich", "clinical_12lead", "hybrid"),
         default=None,
     )
-    parser.add_argument("--model-type", choices=MODEL_TYPES, default=None)
+    model_type_choices = tuple(MODEL_TYPES) + tuple(sorted(MODEL_TYPE_ALIASES.keys()))
+    parser.add_argument("--model-type", choices=model_type_choices, default=None)
+    parser.add_argument("--input-sr", type=int, choices=(100, 500), default=None)
+    parser.add_argument("--init-stage1-from", type=Path, default=None)
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--stage1-epochs", type=int, default=None)
     parser.add_argument("--stage2-epochs", type=int, default=None)
@@ -512,10 +641,12 @@ def main() -> None:
         cfg["training"]["num_workers"] = args.num_workers
     if args.cache_dir is not None:
         cfg["data"]["cache_dir"] = str(args.cache_dir)
+    if args.input_sr is not None:
+        cfg["data"]["sampling_rate"] = int(args.input_sr)
 
     dev_str = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
     device = torch.device(dev_str)
-    summary = train_from_config(cfg, args.run_dir, device)
+    summary = train_from_config(cfg, args.run_dir, device, init_stage1_from=args.init_stage1_from)
     print("Finished training:", json.dumps(summary["best_val"], indent=2))
 
 

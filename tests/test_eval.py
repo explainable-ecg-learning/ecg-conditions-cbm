@@ -32,9 +32,9 @@ def _first_existing(*candidates: Path) -> Path:
     return candidates[0]
 
 
-DEV_RUN_DETACHED = _first_existing(
-    Path("runs/smoke_cbm_detached"),
-    Path("runs/dev/superdiagnostic_clinical_12lead_cbm_detached"),
+DEV_RUN_SEQUENTIAL = _first_existing(
+    Path("runs/smoke_cbm_sequential"),
+    Path("runs/dev/superdiagnostic_clinical_12lead_cbm_sequential"),
 )
 DEV_RUN_CEM = _first_existing(
     Path("runs/smoke_cem"),
@@ -90,7 +90,7 @@ class TestEvalMetricsAndProbes(unittest.TestCase):
         y_prob[:, 1] = 0.0
 
         res = evaluate_ood_cohort_arrays(
-            model_type="cbm_detached",
+            model_type="cbm_sequential",
             y_true=y_true,
             y_prob=y_prob,
             target_mask=t_mask,
@@ -220,11 +220,11 @@ class TestEvalMetricsAndProbes(unittest.TestCase):
 
             # Populate minimal synthetic run folders covering superdiagnostic, subdiagnostic, rhythm
             specs = [
-                ("superdiagnostic_minimal_cbm_detached", "superdiagnostic", "minimal", "cbm_detached", ["NORM", "MI", "STTC", "CD", "HYP"]),
-                ("superdiagnostic_clinical_12lead_cbm_detached", "superdiagnostic", "clinical_12lead", "cbm_detached", ["NORM", "MI", "STTC", "CD", "HYP"]),
+                ("superdiagnostic_minimal_cbm_sequential", "superdiagnostic", "minimal", "cbm_sequential", ["NORM", "MI", "STTC", "CD", "HYP"]),
+                ("superdiagnostic_clinical_12lead_cbm_sequential", "superdiagnostic", "clinical_12lead", "cbm_sequential", ["NORM", "MI", "STTC", "CD", "HYP"]),
                 ("superdiagnostic_clinical_12lead_cem", "superdiagnostic", "clinical_12lead", "cem", ["NORM", "MI", "STTC", "CD", "HYP"]),
                 ("superdiagnostic_blackbox", "superdiagnostic", "clinical_12lead", "blackbox", ["NORM", "MI", "STTC", "CD", "HYP"]),
-                ("subdiagnostic_clinical_12lead_cbm_detached", "subdiagnostic", "clinical_12lead", "cbm_detached", ["AMI", "IMI", "LVH"]),
+                ("subdiagnostic_clinical_12lead_cbm_sequential", "subdiagnostic", "clinical_12lead", "cbm_sequential", ["AMI", "IMI", "LVH"]),
                 ("rhythm_clinical_12lead_cem", "rhythm", "clinical_12lead", "cem", ["AFIB", "SR", "STACH"]),
             ]
             for rname, task, cset, mtype, cnames in specs:
@@ -249,7 +249,7 @@ class TestEvalMetricsAndProbes(unittest.TestCase):
                     "clean_0": {"macro_auroc": 0.90},
                     "concepts": {"continuous_r": 0.82} if mtype != "blackbox" else {},
                 }
-                if mtype in {"cbm_detached", "cem"} and task == "superdiagnostic":
+                if mtype in {"cbm_sequential", "cem"} and task == "superdiagnostic":
                     ptb_payload["interventions"] = {
                         "uncertainty": [{"fraction": f, "macro_auroc": 0.88 + 0.04 * f, "macro_f1": 0.70 + 0.05 * f} for f in [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]],
                         "random": [{"fraction": f, "macro_auroc": 0.88 + 0.02 * f, "macro_f1": 0.70 + 0.02 * f} for f in [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]],
@@ -307,9 +307,9 @@ class TestEvalMetricsAndProbes(unittest.TestCase):
 
 
 class TestDevCheckpointIntegration(unittest.TestCase):
-    @unittest.skipUnless((DEV_RUN_DETACHED / "best_model.pt").exists(), "Dev cbm_detached checkpoint not built yet.")
-    def test_dev_detached_eval_and_ood(self) -> None:
-        res = evaluate_run(DEV_RUN_DETACHED, DEV_CACHE, split="test", n_mc=3, n_boot=20, batch_size=64)
+    @unittest.skipUnless((DEV_RUN_SEQUENTIAL / "best_model.pt").exists(), "Dev cbm_sequential checkpoint not built yet.")
+    def test_dev_sequential_eval_and_ood(self) -> None:
+        res = evaluate_run(DEV_RUN_SEQUENTIAL, DEV_CACHE, split="test", n_mc=3, n_boot=20, batch_size=64)
         self.assertIn("overall", res)
         self.assertIn("clean_0", res)
         self.assertIn("interventions", res)
@@ -317,7 +317,7 @@ class TestDevCheckpointIntegration(unittest.TestCase):
         self.assertIn("concept_ois", res)
         self.assertIn("counterfactual_attributions", res)
 
-        ood = evaluate_ood(DEV_RUN_DETACHED, DEV_CACHE, batch_size=64, n_boot=20)
+        ood = evaluate_ood(DEV_RUN_SEQUENTIAL, DEV_CACHE, batch_size=64, n_boot=20)
         self.assertEqual(set(ood["cohorts"].keys()), {"georgia_ecg", "chapman_shaoxing", "code15"})
 
     @unittest.skipUnless((DEV_RUN_CEM / "best_model.pt").exists(), "Dev cem checkpoint not built yet.")

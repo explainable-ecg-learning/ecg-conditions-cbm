@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dual-GPU experiment suite orchestrator for ECG-Conditions-CBM (27-run matrix + Fold-10 & OOD eval).
+# Dual-GPU experiment suite orchestrator for ECG-Conditions-CBM (35-run matrix + Fold-10 & OOD eval).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -60,54 +60,67 @@ if [[ "${SKIP_CACHE}" -eq 0 ]]; then
   run_cmd "${PYTHON} -m src.data.build_cache --preset ${PRESET} --out-dir ${CACHE_DIR} --workers ${WORKERS}"
 fi
 
-# 2. Define the 27-run benchmark matrix:
-#    run_name|config|task|concept_set|model_type
-#    - superdiagnostic: 4 concept sets x 4 concept-aware models (16) + 1 shared blackbox = 17
-#    - subdiagnostic: clinical_12lead (cbm_detached, cem, blackbox) + hybrid (cbm_detached, cem) = 5
-#    - rhythm: clinical_12lead (cbm_detached, cem, blackbox) + hybrid (cbm_detached, cem) = 5
+# 2. Define the 35-run benchmark matrix:
+#    run_name|config|task|concept_set|model_type|optional_init_stage1_from
+#    - superdiagnostic: 4 concept sets x 5 concept-aware models (20) + 1 shared blackbox = 21
+#    - subdiagnostic: clinical_12lead (cbm_independent, cbm_sequential, cem, blackbox) + hybrid (cbm_independent, cbm_sequential, cem) = 7
+#    - rhythm: clinical_12lead (cbm_independent, cbm_sequential, cem, blackbox) + hybrid (cbm_independent, cbm_sequential, cem) = 7
 JOBS=(
   # --- Superdiagnostic (17 runs) ---
-  "superdiagnostic_minimal_cbm_detached|configs/ptbxl_minimal.yaml|superdiagnostic|minimal|cbm_detached"
-  "superdiagnostic_minimal_cbm_joint|configs/ptbxl_minimal.yaml|superdiagnostic|minimal|cbm_joint"
-  "superdiagnostic_minimal_cem|configs/ptbxl_minimal.yaml|superdiagnostic|minimal|cem"
-  "superdiagnostic_minimal_multitask|configs/ptbxl_minimal.yaml|superdiagnostic|minimal|multitask"
-  "superdiagnostic_rich_cbm_detached|configs/ptbxl_rich.yaml|superdiagnostic|rich|cbm_detached"
-  "superdiagnostic_rich_cbm_joint|configs/ptbxl_rich.yaml|superdiagnostic|rich|cbm_joint"
-  "superdiagnostic_rich_cem|configs/ptbxl_rich.yaml|superdiagnostic|rich|cem"
-  "superdiagnostic_rich_multitask|configs/ptbxl_rich.yaml|superdiagnostic|rich|multitask"
-  "superdiagnostic_clinical_12lead_cbm_detached|configs/ptbxl_clinical_12lead.yaml|superdiagnostic|clinical_12lead|cbm_detached"
-  "superdiagnostic_clinical_12lead_cbm_joint|configs/ptbxl_clinical_12lead.yaml|superdiagnostic|clinical_12lead|cbm_joint"
-  "superdiagnostic_clinical_12lead_cem|configs/ptbxl_clinical_12lead.yaml|superdiagnostic|clinical_12lead|cem"
-  "superdiagnostic_clinical_12lead_multitask|configs/ptbxl_clinical_12lead.yaml|superdiagnostic|clinical_12lead|multitask"
-  "superdiagnostic_hybrid_cbm_detached|configs/ptbxl_hybrid.yaml|superdiagnostic|hybrid|cbm_detached"
-  "superdiagnostic_hybrid_cbm_joint|configs/ptbxl_hybrid.yaml|superdiagnostic|hybrid|cbm_joint"
-  "superdiagnostic_hybrid_cem|configs/ptbxl_hybrid.yaml|superdiagnostic|hybrid|cem"
-  "superdiagnostic_hybrid_multitask|configs/ptbxl_hybrid.yaml|superdiagnostic|hybrid|multitask"
-  "superdiagnostic_blackbox|configs/ptbxl_clinical_12lead.yaml|superdiagnostic|clinical_12lead|blackbox"
+  "superdiagnostic_minimal_cbm_sequential|configs/ptbxl_minimal.yaml|superdiagnostic|minimal|cbm_sequential|"
+  "superdiagnostic_minimal_cbm_joint|configs/ptbxl_minimal.yaml|superdiagnostic|minimal|cbm_joint|"
+  "superdiagnostic_minimal_cem|configs/ptbxl_minimal.yaml|superdiagnostic|minimal|cem|"
+  "superdiagnostic_minimal_multitask|configs/ptbxl_minimal.yaml|superdiagnostic|minimal|multitask|"
+  "superdiagnostic_rich_cbm_sequential|configs/ptbxl_rich.yaml|superdiagnostic|rich|cbm_sequential|"
+  "superdiagnostic_rich_cbm_joint|configs/ptbxl_rich.yaml|superdiagnostic|rich|cbm_joint|"
+  "superdiagnostic_rich_cem|configs/ptbxl_rich.yaml|superdiagnostic|rich|cem|"
+  "superdiagnostic_rich_multitask|configs/ptbxl_rich.yaml|superdiagnostic|rich|multitask|"
+  "superdiagnostic_clinical_12lead_cbm_sequential|configs/ptbxl_clinical_12lead.yaml|superdiagnostic|clinical_12lead|cbm_sequential|"
+  "superdiagnostic_clinical_12lead_cbm_joint|configs/ptbxl_clinical_12lead.yaml|superdiagnostic|clinical_12lead|cbm_joint|"
+  "superdiagnostic_clinical_12lead_cem|configs/ptbxl_clinical_12lead.yaml|superdiagnostic|clinical_12lead|cem|"
+  "superdiagnostic_clinical_12lead_multitask|configs/ptbxl_clinical_12lead.yaml|superdiagnostic|clinical_12lead|multitask|"
+  "superdiagnostic_hybrid_cbm_sequential|configs/ptbxl_hybrid.yaml|superdiagnostic|hybrid|cbm_sequential|"
+  "superdiagnostic_hybrid_cbm_joint|configs/ptbxl_hybrid.yaml|superdiagnostic|hybrid|cbm_joint|"
+  "superdiagnostic_hybrid_cem|configs/ptbxl_hybrid.yaml|superdiagnostic|hybrid|cem|"
+  "superdiagnostic_hybrid_multitask|configs/ptbxl_hybrid.yaml|superdiagnostic|hybrid|multitask|"
+  "superdiagnostic_blackbox|configs/ptbxl_clinical_12lead.yaml|superdiagnostic|clinical_12lead|blackbox|"
   # --- Subdiagnostic (5 runs) ---
-  "subdiagnostic_clinical_12lead_cbm_detached|configs/ptbxl_clinical_12lead.yaml|subdiagnostic|clinical_12lead|cbm_detached"
-  "subdiagnostic_clinical_12lead_cem|configs/ptbxl_clinical_12lead.yaml|subdiagnostic|clinical_12lead|cem"
-  "subdiagnostic_clinical_12lead_blackbox|configs/ptbxl_clinical_12lead.yaml|subdiagnostic|clinical_12lead|blackbox"
-  "subdiagnostic_hybrid_cbm_detached|configs/ptbxl_hybrid.yaml|subdiagnostic|hybrid|cbm_detached"
-  "subdiagnostic_hybrid_cem|configs/ptbxl_hybrid.yaml|subdiagnostic|hybrid|cem"
+  "subdiagnostic_clinical_12lead_cbm_sequential|configs/ptbxl_clinical_12lead.yaml|subdiagnostic|clinical_12lead|cbm_sequential|"
+  "subdiagnostic_clinical_12lead_cem|configs/ptbxl_clinical_12lead.yaml|subdiagnostic|clinical_12lead|cem|"
+  "subdiagnostic_clinical_12lead_blackbox|configs/ptbxl_clinical_12lead.yaml|subdiagnostic|clinical_12lead|blackbox|"
+  "subdiagnostic_hybrid_cbm_sequential|configs/ptbxl_hybrid.yaml|subdiagnostic|hybrid|cbm_sequential|"
+  "subdiagnostic_hybrid_cem|configs/ptbxl_hybrid.yaml|subdiagnostic|hybrid|cem|"
   # --- Rhythm (5 runs) ---
-  "rhythm_clinical_12lead_cbm_detached|configs/ptbxl_clinical_12lead.yaml|rhythm|clinical_12lead|cbm_detached"
-  "rhythm_clinical_12lead_cem|configs/ptbxl_clinical_12lead.yaml|rhythm|clinical_12lead|cem"
-  "rhythm_clinical_12lead_blackbox|configs/ptbxl_clinical_12lead.yaml|rhythm|clinical_12lead|blackbox"
-  "rhythm_hybrid_cbm_detached|configs/ptbxl_hybrid.yaml|rhythm|hybrid|cbm_detached"
-  "rhythm_hybrid_cem|configs/ptbxl_hybrid.yaml|rhythm|hybrid|cem"
+  "rhythm_clinical_12lead_cbm_sequential|configs/ptbxl_clinical_12lead.yaml|rhythm|clinical_12lead|cbm_sequential|"
+  "rhythm_clinical_12lead_cem|configs/ptbxl_clinical_12lead.yaml|rhythm|clinical_12lead|cem|"
+  "rhythm_clinical_12lead_blackbox|configs/ptbxl_clinical_12lead.yaml|rhythm|clinical_12lead|blackbox|"
+  "rhythm_hybrid_cbm_sequential|configs/ptbxl_hybrid.yaml|rhythm|hybrid|cbm_sequential|"
+  "rhythm_hybrid_cem|configs/ptbxl_hybrid.yaml|rhythm|hybrid|cem|"
+  # --- Independent CBM (8 runs reusing identical frozen Stage-1 weights from cbm_sequential) ---
+  "superdiagnostic_minimal_cbm_independent|configs/ptbxl_minimal.yaml|superdiagnostic|minimal|cbm_independent|superdiagnostic_minimal_cbm_sequential"
+  "superdiagnostic_rich_cbm_independent|configs/ptbxl_rich.yaml|superdiagnostic|rich|cbm_independent|superdiagnostic_rich_cbm_sequential"
+  "superdiagnostic_clinical_12lead_cbm_independent|configs/ptbxl_clinical_12lead.yaml|superdiagnostic|clinical_12lead|cbm_independent|superdiagnostic_clinical_12lead_cbm_sequential"
+  "superdiagnostic_hybrid_cbm_independent|configs/ptbxl_hybrid.yaml|superdiagnostic|hybrid|cbm_independent|superdiagnostic_hybrid_cbm_sequential"
+  "subdiagnostic_clinical_12lead_cbm_independent|configs/ptbxl_clinical_12lead.yaml|subdiagnostic|clinical_12lead|cbm_independent|subdiagnostic_clinical_12lead_cbm_sequential"
+  "subdiagnostic_hybrid_cbm_independent|configs/ptbxl_hybrid.yaml|subdiagnostic|hybrid|cbm_independent|subdiagnostic_hybrid_cbm_sequential"
+  "rhythm_clinical_12lead_cbm_independent|configs/ptbxl_clinical_12lead.yaml|rhythm|clinical_12lead|cbm_independent|rhythm_clinical_12lead_cbm_sequential"
+  "rhythm_hybrid_cbm_independent|configs/ptbxl_hybrid.yaml|rhythm|hybrid|cbm_independent|rhythm_hybrid_cbm_sequential"
 )
 
 run_single_job() {
   local gpu="$1"
   local spec="$2"
-  IFS='|' read -r name cfg task cset mtype <<< "${spec}"
+  IFS='|' read -r name cfg task cset mtype init_s1 <<< "${spec}"
   local rdir="${RUNS_DIR}/${name}"
   if [[ "${DRY_RUN}" -eq 0 && "${FORCE}" -eq 0 && -f "${rdir}/eval_ood.json" ]]; then
     echo "[SKIP] ${name} already evaluated (${rdir}/eval_ood.json)"
     return 0
   fi
-  local cmd="CUDA_VISIBLE_DEVICES=${gpu} ${PYTHON} -m src.train --config ${cfg} --task ${task} --concept-set ${cset} --model-type ${mtype} --cache-dir ${CACHE_DIR} --run-dir ${rdir} ${EXTRA_TRAIN_ARGS} && \
+  local init_flag=""
+  if [[ -n "${init_s1}" ]]; then
+    init_flag="--init-stage1-from ${RUNS_DIR}/${init_s1}"
+  fi
+  local cmd="CUDA_VISIBLE_DEVICES=${gpu} ${PYTHON} -m src.train --config ${cfg} --task ${task} --concept-set ${cset} --model-type ${mtype} ${init_flag} --cache-dir ${CACHE_DIR} --run-dir ${rdir} ${EXTRA_TRAIN_ARGS} && \
 CUDA_VISIBLE_DEVICES=${gpu} ${PYTHON} -m src.evaluate --run-dir ${rdir} --cache-dir ${CACHE_DIR} --split test && \
 CUDA_VISIBLE_DEVICES=${gpu} ${PYTHON} -m src.eval_ood --run-dir ${rdir} --cache-dir ${CACHE_DIR}"
   if [[ "${DRY_RUN}" -eq 1 ]]; then

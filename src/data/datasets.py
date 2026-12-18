@@ -20,7 +20,7 @@ _TASK_TO_H5_KEYS = {
 
 
 class ECGConditionDataset(Dataset):
-    """Loads calibrated physical-mV ``(12, 1000)`` ECGs, concept vectors, and multi-label condition targets."""
+    """Loads calibrated physical-mV ``(12, 1000|5000)`` ECGs, concept vectors, and multi-label targets."""
 
     def __init__(
         self,
@@ -29,7 +29,7 @@ class ECGConditionDataset(Dataset):
         concept_set: str = "clinical_12lead",
         normalizer: Optional[ConceptNormalizer] = None,
         augment: bool = False,
-        shift_max: int = 25,
+        shift_max: Optional[int] = None,
         noise_std: float = 0.005,
         clean_only: bool = False,
     ) -> None:
@@ -51,7 +51,6 @@ class ECGConditionDataset(Dataset):
             self.normalizer = normalizer
 
         self.augment = augment
-        self.shift_max = int(shift_max)
         self.noise_std = float(noise_std)
 
         y_key, m_key = _TASK_TO_H5_KEYS[self.task]
@@ -59,7 +58,9 @@ class ECGConditionDataset(Dataset):
             is_clean = f["is_clean"][:].astype(np.uint8)
             sel = (is_clean == 1) if clean_only else np.ones(len(is_clean), dtype=bool)
 
-            self.signals = f["signals"][:][sel]  # (N, 12, 1000) float16, calibrated mV
+            self.signals = f["signals"][:][sel]  # (N, 12, 1000|5000) float16, calibrated mV
+            sig_len = int(self.signals.shape[-1]) if self.signals.ndim == 3 else 1000
+            self.sampling_rate = int(f.attrs.get("sampling_rate", 500 if sig_len >= 4000 else 100))
             raw91 = f["concepts_raw"][:][sel].astype(np.float32)
             msk91 = f["concept_mask"][:][sel].astype(np.float32)
             self.targets = f[y_key][:][sel].astype(np.float32)
@@ -78,6 +79,12 @@ class ECGConditionDataset(Dataset):
                 (x.decode("utf-8") if isinstance(x, bytes) else str(x))
                 for x, keep in zip(f["record_id"][:], sel) if keep
             ]
+
+        self.shift_max = (
+            max(1, int(round(0.025 * self.signals.shape[-1])))
+            if shift_max is None
+            else int(shift_max)
+        )
 
         self.concepts_raw = self.schema.slice_canonical(raw91)
         self.concept_mask = self.schema.slice_canonical(msk91)

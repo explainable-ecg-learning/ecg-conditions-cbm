@@ -1,0 +1,9334 @@
+{
+  "cache_dir": "data/cache/full",
+  "schema": "clinical_12lead",
+  "num_concepts": 60,
+  "class_names": [
+    "NORM",
+    "MI",
+    "STTC",
+    "CD",
+    "HYP"
+  ],
+  "cohort_counts": {
+    "ptbxl_train": 16683,
+    "ptbxl_val": 2099,
+    "ptbxl_test": 2103,
+    "ood_georgia_ecg": 8770,
+    "ood_chapman_shaoxing": 29336,
+    "ood_code15": 79751
+  },
+  "univariate_ptbxl_test": [
+    {
+      "name": "P_present",
+      "group": "1_wave_presence",
+      "group_label": "1. Wave Presence",
+      "kind": "presence",
+      "unit": "frac",
+      "obs_rate": 1.0,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.1143,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.0932,
+          "auroc": 0.5124,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.1143,
+          "auroc": 0.5154,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.0276,
+          "auroc": 0.5043,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.0229,
+          "auroc": 0.501,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.0099,
+          "auroc": 0.5003,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "Q_present",
+      "group": "1_wave_presence",
+      "group_label": "1. Wave Presence",
+      "kind": "presence",
+      "unit": "frac",
+      "obs_rate": 1.0,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.4077,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.4077,
+          "auroc": 0.5993,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.2068,
+          "auroc": 0.5592,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.2501,
+          "auroc": 0.5679,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.3969,
+          "auroc": 0.5994,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.2222,
+          "auroc": 0.5301,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "R_present",
+      "group": "1_wave_presence",
+      "group_label": "1. Wave Presence",
+      "kind": "presence",
+      "unit": "frac",
+      "obs_rate": 1.0,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.0,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.0,
+          "auroc": 0.5,
+          "n": 2103
+        },
+        "MI": {
+          "effect": 0.0,
+          "auroc": 0.5,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.0,
+          "auroc": 0.5,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.0,
+          "auroc": 0.5,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.0,
+          "auroc": 0.5,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "S_present",
+      "group": "1_wave_presence",
+      "group_label": "1. Wave Presence",
+      "kind": "presence",
+      "unit": "frac",
+      "obs_rate": 1.0,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.2414,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.223,
+          "auroc": 0.5434,
+          "n": 2103
+        },
+        "MI": {
+          "effect": 0.0692,
+          "auroc": 0.5082,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.2365,
+          "auroc": 0.5375,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.2414,
+          "auroc": 0.5755,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.1352,
+          "auroc": 0.5338,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "T_present",
+      "group": "1_wave_presence",
+      "group_label": "1. Wave Presence",
+      "kind": "presence",
+      "unit": "frac",
+      "obs_rate": 1.0,
+      "primary_condition": "STTC",
+      "max_abs_effect": 0.1371,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.0873,
+          "auroc": 0.5112,
+          "n": 2103
+        },
+        "MI": {
+          "effect": 0.006,
+          "auroc": 0.5077,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.1371,
+          "auroc": 0.527,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.0755,
+          "auroc": 0.5032,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.0818,
+          "auroc": 0.5144,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "U_present",
+      "group": "1_wave_presence",
+      "group_label": "1. Wave Presence",
+      "kind": "presence",
+      "unit": "frac",
+      "obs_rate": 1.0,
+      "primary_condition": "STTC",
+      "max_abs_effect": 0.2144,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.1093,
+          "auroc": 0.5418,
+          "n": 2103
+        },
+        "MI": {
+          "effect": 0.0746,
+          "auroc": 0.5297,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.2144,
+          "auroc": 0.5674,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.0469,
+          "auroc": 0.5229,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.1808,
+          "auroc": 0.5563,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "P_dur",
+      "group": "2_wave_durations",
+      "group_label": "2. Wave Durations",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 1.0,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.3159,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.3159,
+          "auroc": 0.593,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.1584,
+          "auroc": 0.5486,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.2186,
+          "auroc": 0.564,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.1957,
+          "auroc": 0.5588,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.0478,
+          "auroc": 0.514,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "Q_dur",
+      "group": "2_wave_durations",
+      "group_label": "2. Wave Durations",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.9957,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.1135,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.0396,
+          "auroc": 0.5181,
+          "n": 2094
+        },
+        "MI": {
+          "effect": -0.0309,
+          "auroc": 0.5263,
+          "n": 2094
+        },
+        "STTC": {
+          "effect": -0.0019,
+          "auroc": 0.5117,
+          "n": 2094
+        },
+        "CD": {
+          "effect": 0.0739,
+          "auroc": 0.5392,
+          "n": 2094
+        },
+        "HYP": {
+          "effect": 0.1135,
+          "auroc": 0.5339,
+          "n": 2094
+        }
+      }
+    },
+    {
+      "name": "R_dur",
+      "group": "2_wave_durations",
+      "group_label": "2. Wave Durations",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.9976,
+      "primary_condition": "STTC",
+      "max_abs_effect": 0.3314,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.1411,
+          "auroc": 0.5217,
+          "n": 2098
+        },
+        "MI": {
+          "effect": -0.0357,
+          "auroc": 0.5259,
+          "n": 2098
+        },
+        "STTC": {
+          "effect": 0.3314,
+          "auroc": 0.5749,
+          "n": 2098
+        },
+        "CD": {
+          "effect": 0.0921,
+          "auroc": 0.5249,
+          "n": 2098
+        },
+        "HYP": {
+          "effect": 0.288,
+          "auroc": 0.571,
+          "n": 2098
+        }
+      }
+    },
+    {
+      "name": "S_dur",
+      "group": "2_wave_durations",
+      "group_label": "2. Wave Durations",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.8911,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.5763,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.0406,
+          "auroc": 0.5015,
+          "n": 1874
+        },
+        "MI": {
+          "effect": 0.0651,
+          "auroc": 0.5146,
+          "n": 1874
+        },
+        "STTC": {
+          "effect": -0.1762,
+          "auroc": 0.5595,
+          "n": 1874
+        },
+        "CD": {
+          "effect": 0.5763,
+          "auroc": 0.6513,
+          "n": 1874
+        },
+        "HYP": {
+          "effect": -0.1241,
+          "auroc": 0.5502,
+          "n": 1874
+        }
+      }
+    },
+    {
+      "name": "T_dur",
+      "group": "2_wave_durations",
+      "group_label": "2. Wave Durations",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.9905,
+      "primary_condition": "STTC",
+      "max_abs_effect": 0.5721,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.5097,
+          "auroc": 0.6573,
+          "n": 2083
+        },
+        "MI": {
+          "effect": -0.3441,
+          "auroc": 0.6063,
+          "n": 2083
+        },
+        "STTC": {
+          "effect": -0.5721,
+          "auroc": 0.6707,
+          "n": 2083
+        },
+        "CD": {
+          "effect": -0.1075,
+          "auroc": 0.5404,
+          "n": 2083
+        },
+        "HYP": {
+          "effect": -0.1706,
+          "auroc": 0.5585,
+          "n": 2083
+        }
+      }
+    },
+    {
+      "name": "U_dur",
+      "group": "2_wave_durations",
+      "group_label": "2. Wave Durations",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.835,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.6121,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.6121,
+          "auroc": 0.6696,
+          "n": 1756
+        },
+        "MI": {
+          "effect": -0.3633,
+          "auroc": 0.6046,
+          "n": 1756
+        },
+        "STTC": {
+          "effect": -0.3017,
+          "auroc": 0.5856,
+          "n": 1756
+        },
+        "CD": {
+          "effect": -0.3625,
+          "auroc": 0.6052,
+          "n": 1756
+        },
+        "HYP": {
+          "effect": -0.3492,
+          "auroc": 0.6039,
+          "n": 1756
+        }
+      }
+    },
+    {
+      "name": "PR_dur",
+      "group": "3_intervals",
+      "group_label": "3. Intervals",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.9981,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.3598,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.1952,
+          "auroc": 0.5454,
+          "n": 2099
+        },
+        "MI": {
+          "effect": 0.3598,
+          "auroc": 0.591,
+          "n": 2099
+        },
+        "STTC": {
+          "effect": -0.0434,
+          "auroc": 0.5194,
+          "n": 2099
+        },
+        "CD": {
+          "effect": 0.2354,
+          "auroc": 0.5492,
+          "n": 2099
+        },
+        "HYP": {
+          "effect": -0.0298,
+          "auroc": 0.5102,
+          "n": 2099
+        }
+      }
+    },
+    {
+      "name": "QRS_dur",
+      "group": "3_intervals",
+      "group_label": "3. Intervals",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 1.0,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.2677,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.0205,
+          "auroc": 0.5024,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.1201,
+          "auroc": 0.5398,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.1212,
+          "auroc": 0.5364,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.2677,
+          "auroc": 0.5734,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.2039,
+          "auroc": 0.5468,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "ST_dur",
+      "group": "3_intervals",
+      "group_label": "3. Intervals",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.9995,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.2405,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.1978,
+          "auroc": 0.5166,
+          "n": 2102
+        },
+        "MI": {
+          "effect": -0.1298,
+          "auroc": 0.5123,
+          "n": 2102
+        },
+        "STTC": {
+          "effect": -0.1867,
+          "auroc": 0.5142,
+          "n": 2102
+        },
+        "CD": {
+          "effect": -0.2405,
+          "auroc": 0.5529,
+          "n": 2102
+        },
+        "HYP": {
+          "effect": -0.2089,
+          "auroc": 0.5422,
+          "n": 2102
+        }
+      }
+    },
+    {
+      "name": "QT_dur",
+      "group": "3_intervals",
+      "group_label": "3. Intervals",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.9995,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.2985,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.2985,
+          "auroc": 0.5822,
+          "n": 2102
+        },
+        "MI": {
+          "effect": -0.2861,
+          "auroc": 0.5817,
+          "n": 2102
+        },
+        "STTC": {
+          "effect": -0.2499,
+          "auroc": 0.564,
+          "n": 2102
+        },
+        "CD": {
+          "effect": -0.0249,
+          "auroc": 0.5026,
+          "n": 2102
+        },
+        "HYP": {
+          "effect": -0.0769,
+          "auroc": 0.5193,
+          "n": 2102
+        }
+      }
+    },
+    {
+      "name": "QTc_Bazett",
+      "group": "3_intervals",
+      "group_label": "3. Intervals",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.9995,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.2032,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.0089,
+          "auroc": 0.51,
+          "n": 2102
+        },
+        "MI": {
+          "effect": -0.0926,
+          "auroc": 0.5237,
+          "n": 2102
+        },
+        "STTC": {
+          "effect": -0.0464,
+          "auroc": 0.5003,
+          "n": 2102
+        },
+        "CD": {
+          "effect": 0.2032,
+          "auroc": 0.5593,
+          "n": 2102
+        },
+        "HYP": {
+          "effect": 0.0944,
+          "auroc": 0.5406,
+          "n": 2102
+        }
+      }
+    },
+    {
+      "name": "QTc_Fridericia",
+      "group": "3_intervals",
+      "group_label": "3. Intervals",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.9995,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.1687,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.1102,
+          "auroc": 0.5276,
+          "n": 2102
+        },
+        "MI": {
+          "effect": -0.1687,
+          "auroc": 0.549,
+          "n": 2102
+        },
+        "STTC": {
+          "effect": -0.1258,
+          "auroc": 0.5266,
+          "n": 2102
+        },
+        "CD": {
+          "effect": 0.127,
+          "auroc": 0.5379,
+          "n": 2102
+        },
+        "HYP": {
+          "effect": 0.0353,
+          "auroc": 0.5156,
+          "n": 2102
+        }
+      }
+    },
+    {
+      "name": "P_amp_II",
+      "group": "4_lead2_u_amps",
+      "group_label": "4. Lead-II & U Amps",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.3558,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.1544,
+          "auroc": 0.5485,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.2393,
+          "auroc": 0.5663,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.1759,
+          "auroc": 0.5514,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.1842,
+          "auroc": 0.5562,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.3558,
+          "auroc": 0.5895,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "Q_amp_II",
+      "group": "4_lead2_u_amps",
+      "group_label": "4. Lead-II & U Amps",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9976,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.3133,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.1112,
+          "auroc": 0.5025,
+          "n": 2098
+        },
+        "MI": {
+          "effect": -0.3133,
+          "auroc": 0.5427,
+          "n": 2098
+        },
+        "STTC": {
+          "effect": 0.257,
+          "auroc": 0.5729,
+          "n": 2098
+        },
+        "CD": {
+          "effect": -0.007,
+          "auroc": 0.515,
+          "n": 2098
+        },
+        "HYP": {
+          "effect": -0.0434,
+          "auroc": 0.5058,
+          "n": 2098
+        }
+      }
+    },
+    {
+      "name": "R_amp_II",
+      "group": "4_lead2_u_amps",
+      "group_label": "4. Lead-II & U Amps",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.7683,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.5927,
+          "auroc": 0.6797,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.7683,
+          "auroc": 0.718,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.0127,
+          "auroc": 0.5041,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.7229,
+          "auroc": 0.7134,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.3455,
+          "auroc": 0.5741,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "S_amp_II",
+      "group": "4_lead2_u_amps",
+      "group_label": "4. Lead-II & U Amps",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9933,
+      "primary_condition": "CD",
+      "max_abs_effect": 1.3068,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.551,
+          "auroc": 0.6496,
+          "n": 2089
+        },
+        "MI": {
+          "effect": -0.3567,
+          "auroc": 0.5621,
+          "n": 2089
+        },
+        "STTC": {
+          "effect": -0.1035,
+          "auroc": 0.5521,
+          "n": 2089
+        },
+        "CD": {
+          "effect": -1.3068,
+          "auroc": 0.7683,
+          "n": 2089
+        },
+        "HYP": {
+          "effect": -0.3234,
+          "auroc": 0.5938,
+          "n": 2089
+        }
+      }
+    },
+    {
+      "name": "T_amp_II",
+      "group": "4_lead2_u_amps",
+      "group_label": "4. Lead-II & U Amps",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "STTC",
+      "max_abs_effect": 1.198,
+      "per_condition": {
+        "NORM": {
+          "effect": 1.1479,
+          "auroc": 0.803,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.6546,
+          "auroc": 0.6866,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -1.198,
+          "auroc": 0.8241,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.4293,
+          "auroc": 0.6286,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.4969,
+          "auroc": 0.6427,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "U_amp_V2V3",
+      "group": "4_lead2_u_amps",
+      "group_label": "4. Lead-II & U Amps",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.8616,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.5428,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.5428,
+          "auroc": 0.673,
+          "n": 1812
+        },
+        "MI": {
+          "effect": 0.3319,
+          "auroc": 0.5886,
+          "n": 1812
+        },
+        "STTC": {
+          "effect": 0.394,
+          "auroc": 0.6679,
+          "n": 1812
+        },
+        "CD": {
+          "effect": 0.3992,
+          "auroc": 0.5939,
+          "n": 1812
+        },
+        "HYP": {
+          "effect": 0.2965,
+          "auroc": 0.6141,
+          "n": 1812
+        }
+      }
+    },
+    {
+      "name": "R_amp_V5",
+      "group": "5_precordial_voltages",
+      "group_label": "5. Precordial Voltages",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "HYP",
+      "max_abs_effect": 1.0989,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.1949,
+          "auroc": 0.5859,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.4587,
+          "auroc": 0.6392,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.3322,
+          "auroc": 0.5808,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.488,
+          "auroc": 0.6505,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 1.0989,
+          "auroc": 0.7299,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "S_amp_V1",
+      "group": "5_precordial_voltages",
+      "group_label": "5. Precordial Voltages",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.929,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.2544,
+          "auroc": 0.541,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.0644,
+          "auroc": 0.5139,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.4013,
+          "auroc": 0.5984,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.0066,
+          "auroc": 0.5572,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.929,
+          "auroc": 0.7165,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "Sokolow_Lyon",
+      "group": "5_precordial_voltages",
+      "group_label": "5. Precordial Voltages",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "HYP",
+      "max_abs_effect": 1.3707,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.0461,
+          "auroc": 0.5159,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.248,
+          "auroc": 0.5768,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.4706,
+          "auroc": 0.61,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.2897,
+          "auroc": 0.5982,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 1.3707,
+          "auroc": 0.7831,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "Cornell_voltage",
+      "group": "5_precordial_voltages",
+      "group_label": "5. Precordial Voltages",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.7809,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.6965,
+          "auroc": 0.6862,
+          "n": 2103
+        },
+        "MI": {
+          "effect": 0.5179,
+          "auroc": 0.6601,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.4708,
+          "auroc": 0.6226,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.5974,
+          "auroc": 0.6197,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.7809,
+          "auroc": 0.6827,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "T_amp_V2",
+      "group": "5_precordial_voltages",
+      "group_label": "5. Precordial Voltages",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.7624,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.7624,
+          "auroc": 0.7225,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.5014,
+          "auroc": 0.6497,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.7101,
+          "auroc": 0.7162,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.3622,
+          "auroc": 0.6125,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.1951,
+          "auroc": 0.5635,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "T_amp_V5",
+      "group": "5_precordial_voltages",
+      "group_label": "5. Precordial Voltages",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "STTC",
+      "max_abs_effect": 1.3041,
+      "per_condition": {
+        "NORM": {
+          "effect": 1.2146,
+          "auroc": 0.8223,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.7322,
+          "auroc": 0.7074,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -1.3041,
+          "auroc": 0.8532,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.4593,
+          "auroc": 0.6389,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.5517,
+          "auroc": 0.6629,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "QRS_axis_deg",
+      "group": "6_axes_repol",
+      "group_label": "6. Axes & Repolarization",
+      "kind": "angle_deg",
+      "unit": "deg",
+      "obs_rate": 1.0,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.4763,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.3606,
+          "auroc": 0.6974,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.3104,
+          "auroc": 0.6798,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.1422,
+          "auroc": 0.5986,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.4763,
+          "auroc": 0.7263,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.064,
+          "auroc": 0.5663,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "T_axis_deg",
+      "group": "6_axes_repol",
+      "group_label": "6. Axes & Repolarization",
+      "kind": "angle_deg",
+      "unit": "deg",
+      "obs_rate": 0.9905,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.4273,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.4273,
+          "auroc": 0.6655,
+          "n": 2083
+        },
+        "MI": {
+          "effect": -0.2547,
+          "auroc": 0.6231,
+          "n": 2083
+        },
+        "STTC": {
+          "effect": -0.4018,
+          "auroc": 0.6639,
+          "n": 2083
+        },
+        "CD": {
+          "effect": -0.2386,
+          "auroc": 0.6321,
+          "n": 2083
+        },
+        "HYP": {
+          "effect": -0.2466,
+          "auroc": 0.6724,
+          "n": 2083
+        }
+      }
+    },
+    {
+      "name": "QRS_T_angle_deg",
+      "group": "6_axes_repol",
+      "group_label": "6. Axes & Repolarization",
+      "kind": "continuous",
+      "unit": "deg",
+      "obs_rate": 0.9905,
+      "primary_condition": "NORM",
+      "max_abs_effect": 1.0363,
+      "per_condition": {
+        "NORM": {
+          "effect": -1.0363,
+          "auroc": 0.7546,
+          "n": 2083
+        },
+        "MI": {
+          "effect": 0.6792,
+          "auroc": 0.6743,
+          "n": 2083
+        },
+        "STTC": {
+          "effect": 0.7001,
+          "auroc": 0.6829,
+          "n": 2083
+        },
+        "CD": {
+          "effect": 1.0012,
+          "auroc": 0.7442,
+          "n": 2083
+        },
+        "HYP": {
+          "effect": 0.6804,
+          "auroc": 0.6746,
+          "n": 2083
+        }
+      }
+    },
+    {
+      "name": "ST_dev_ant",
+      "group": "6_axes_repol",
+      "group_label": "6. Axes & Repolarization",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "STTC",
+      "max_abs_effect": 0.3518,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.314,
+          "auroc": 0.6137,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.149,
+          "auroc": 0.5407,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.3518,
+          "auroc": 0.6274,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.0736,
+          "auroc": 0.543,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.0504,
+          "auroc": 0.5134,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "T_symmetry",
+      "group": "6_axes_repol",
+      "group_label": "6. Axes & Repolarization",
+      "kind": "continuous",
+      "unit": "ratio",
+      "obs_rate": 0.9905,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.2166,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.1336,
+          "auroc": 0.5263,
+          "n": 2083
+        },
+        "MI": {
+          "effect": 0.2074,
+          "auroc": 0.5429,
+          "n": 2083
+        },
+        "STTC": {
+          "effect": -0.0611,
+          "auroc": 0.5231,
+          "n": 2083
+        },
+        "CD": {
+          "effect": -0.0382,
+          "auroc": 0.5155,
+          "n": 2083
+        },
+        "HYP": {
+          "effect": -0.2166,
+          "auroc": 0.5701,
+          "n": 2083
+        }
+      }
+    },
+    {
+      "name": "HR_bpm",
+      "group": "7_rhythm_hrv",
+      "group_label": "7. Rhythm & HRV",
+      "kind": "continuous",
+      "unit": "bpm",
+      "obs_rate": 1.0,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.4815,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.4815,
+          "auroc": 0.6282,
+          "n": 2103
+        },
+        "MI": {
+          "effect": 0.2997,
+          "auroc": 0.5863,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.3458,
+          "auroc": 0.5859,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.2727,
+          "auroc": 0.5829,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.2547,
+          "auroc": 0.5638,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "RR_std_ms",
+      "group": "7_rhythm_hrv",
+      "group_label": "7. Rhythm & HRV",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 1.0,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.3136,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.3136,
+          "auroc": 0.5459,
+          "n": 2103
+        },
+        "MI": {
+          "effect": 0.2537,
+          "auroc": 0.5578,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.249,
+          "auroc": 0.5393,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.1914,
+          "auroc": 0.5292,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.1451,
+          "auroc": 0.5003,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "RMSSD_ms",
+      "group": "7_rhythm_hrv",
+      "group_label": "7. Rhythm & HRV",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 1.0,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.3871,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.3871,
+          "auroc": 0.561,
+          "n": 2103
+        },
+        "MI": {
+          "effect": 0.3052,
+          "auroc": 0.5673,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.2796,
+          "auroc": 0.5488,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.2669,
+          "auroc": 0.5457,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.1584,
+          "auroc": 0.5125,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "ST_dev_inf",
+      "group": "8_territorial_st_t",
+      "group_label": "8. Territorial ST / T",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "STTC",
+      "max_abs_effect": 0.3927,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.1979,
+          "auroc": 0.5545,
+          "n": 2103
+        },
+        "MI": {
+          "effect": 0.0951,
+          "auroc": 0.5289,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.3927,
+          "auroc": 0.6258,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.0173,
+          "auroc": 0.5238,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.2678,
+          "auroc": 0.5671,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "ST_dev_lat",
+      "group": "8_territorial_st_t",
+      "group_label": "8. Territorial ST / T",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "STTC",
+      "max_abs_effect": 0.9825,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.9775,
+          "auroc": 0.7733,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.5215,
+          "auroc": 0.6497,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.9825,
+          "auroc": 0.7906,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.5973,
+          "auroc": 0.6409,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.8491,
+          "auroc": 0.7243,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "ST_dev_max_abs",
+      "group": "8_territorial_st_t",
+      "group_label": "8. Territorial ST / T",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.5399,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.1987,
+          "auroc": 0.5287,
+          "n": 2103
+        },
+        "MI": {
+          "effect": 0.1353,
+          "auroc": 0.544,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.0722,
+          "auroc": 0.5119,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.5399,
+          "auroc": 0.5811,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.3765,
+          "auroc": 0.6245,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "T_amp_inf",
+      "group": "8_territorial_st_t",
+      "group_label": "8. Territorial ST / T",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "STTC",
+      "max_abs_effect": 0.7719,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.6929,
+          "auroc": 0.7017,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.3732,
+          "auroc": 0.6118,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.7719,
+          "auroc": 0.7285,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.2451,
+          "auroc": 0.5634,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.2448,
+          "auroc": 0.5599,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "T_amp_lat",
+      "group": "8_territorial_st_t",
+      "group_label": "8. Territorial ST / T",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "STTC",
+      "max_abs_effect": 1.3147,
+      "per_condition": {
+        "NORM": {
+          "effect": 1.3141,
+          "auroc": 0.8374,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.7784,
+          "auroc": 0.7237,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -1.3147,
+          "auroc": 0.8512,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.6194,
+          "auroc": 0.666,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.7351,
+          "auroc": 0.689,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "T_inv_count",
+      "group": "8_territorial_st_t",
+      "group_label": "8. Territorial ST / T",
+      "kind": "presence",
+      "unit": "frac",
+      "obs_rate": 1.0,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.8257,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.8257,
+          "auroc": 0.7005,
+          "n": 2103
+        },
+        "MI": {
+          "effect": 0.4836,
+          "auroc": 0.6247,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.7786,
+          "auroc": 0.682,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.6454,
+          "auroc": 0.656,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.631,
+          "auroc": 0.646,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "Q_amp_inf",
+      "group": "9_q_waves",
+      "group_label": "9. Infarct Q-Waves",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.7236,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.3667,
+          "auroc": 0.5517,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.7236,
+          "auroc": 0.6211,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.1096,
+          "auroc": 0.5424,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.1069,
+          "auroc": 0.5054,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.0143,
+          "auroc": 0.5211,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "Q_amp_ant",
+      "group": "9_q_waves",
+      "group_label": "9. Infarct Q-Waves",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.6593,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.4887,
+          "auroc": 0.6408,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.6593,
+          "auroc": 0.6428,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.1168,
+          "auroc": 0.565,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.3533,
+          "auroc": 0.6022,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.1271,
+          "auroc": 0.6091,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "Q_amp_lat",
+      "group": "9_q_waves",
+      "group_label": "9. Infarct Q-Waves",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "STTC",
+      "max_abs_effect": 0.1861,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.0146,
+          "auroc": 0.5328,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.0379,
+          "auroc": 0.5245,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.1861,
+          "auroc": 0.5634,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.0488,
+          "auroc": 0.5388,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.0604,
+          "auroc": 0.5277,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "Q_R_ratio_inf",
+      "group": "9_q_waves",
+      "group_label": "9. Infarct Q-Waves",
+      "kind": "continuous",
+      "unit": "ratio",
+      "obs_rate": 1.0,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.7745,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.5323,
+          "auroc": 0.6384,
+          "n": 2103
+        },
+        "MI": {
+          "effect": 0.7745,
+          "auroc": 0.6839,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.0197,
+          "auroc": 0.5109,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.2655,
+          "auroc": 0.5792,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.0544,
+          "auroc": 0.5271,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "Q_R_ratio_ant",
+      "group": "9_q_waves",
+      "group_label": "9. Infarct Q-Waves",
+      "kind": "continuous",
+      "unit": "ratio",
+      "obs_rate": 1.0,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.8437,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.6315,
+          "auroc": 0.6509,
+          "n": 2103
+        },
+        "MI": {
+          "effect": 0.8437,
+          "auroc": 0.6764,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.278,
+          "auroc": 0.5816,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.4028,
+          "auroc": 0.6091,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.2333,
+          "auroc": 0.561,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "Q_R_ratio_lat",
+      "group": "9_q_waves",
+      "group_label": "9. Infarct Q-Waves",
+      "kind": "continuous",
+      "unit": "ratio",
+      "obs_rate": 1.0,
+      "primary_condition": "STTC",
+      "max_abs_effect": 0.2579,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.0079,
+          "auroc": 0.5181,
+          "n": 2103
+        },
+        "MI": {
+          "effect": 0.1354,
+          "auroc": 0.5156,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.2579,
+          "auroc": 0.605,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.146,
+          "auroc": 0.5317,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.2084,
+          "auroc": 0.6112,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "R_amp_V1",
+      "group": "10_conduction_hypertrophy",
+      "group_label": "10. Conduction & Hypertrophy",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.3401,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.0091,
+          "auroc": 0.5863,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.2309,
+          "auroc": 0.6315,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.1973,
+          "auroc": 0.5714,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.3401,
+          "auroc": 0.5016,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.2563,
+          "auroc": 0.5285,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "R_S_ratio_V1",
+      "group": "10_conduction_hypertrophy",
+      "group_label": "10. Conduction & Hypertrophy",
+      "kind": "continuous",
+      "unit": "ratio",
+      "obs_rate": 1.0,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.7732,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.214,
+          "auroc": 0.6011,
+          "n": 2103
+        },
+        "MI": {
+          "effect": 0.056,
+          "auroc": 0.6237,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.2317,
+          "auroc": 0.6086,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.7732,
+          "auroc": 0.514,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.0132,
+          "auroc": 0.5829,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "S_amp_V6",
+      "group": "10_conduction_hypertrophy",
+      "group_label": "10. Conduction & Hypertrophy",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.7166,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.3238,
+          "auroc": 0.5449,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.3353,
+          "auroc": 0.5525,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.0793,
+          "auroc": 0.5394,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.7166,
+          "auroc": 0.6255,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.1322,
+          "auroc": 0.5111,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "R_amp_aVL",
+      "group": "10_conduction_hypertrophy",
+      "group_label": "10. Conduction & Hypertrophy",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.7037,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.5887,
+          "auroc": 0.6595,
+          "n": 2103
+        },
+        "MI": {
+          "effect": 0.4396,
+          "auroc": 0.6233,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.3772,
+          "auroc": 0.5922,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.3948,
+          "auroc": 0.6031,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.7037,
+          "auroc": 0.6422,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "QRS_net_V1",
+      "group": "10_conduction_hypertrophy",
+      "group_label": "10. Conduction & Hypertrophy",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.7768,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.2362,
+          "auroc": 0.5625,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.1235,
+          "auroc": 0.5417,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.44,
+          "auroc": 0.6144,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.1193,
+          "auroc": 0.552,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.7768,
+          "auroc": 0.6989,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "QRS_net_V6",
+      "group": "10_conduction_hypertrophy",
+      "group_label": "10. Conduction & Hypertrophy",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.9583,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.2632,
+          "auroc": 0.5945,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.4981,
+          "auroc": 0.6447,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.339,
+          "auroc": 0.5787,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.6889,
+          "auroc": 0.6933,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.9583,
+          "auroc": 0.726,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "P_term_V1",
+      "group": "10_conduction_hypertrophy",
+      "group_label": "10. Conduction & Hypertrophy",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.6996,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.2935,
+          "auroc": 0.5653,
+          "n": 2103
+        },
+        "MI": {
+          "effect": -0.2301,
+          "auroc": 0.5549,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": -0.2012,
+          "auroc": 0.5371,
+          "n": 2103
+        },
+        "CD": {
+          "effect": -0.1093,
+          "auroc": 0.513,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": -0.6996,
+          "auroc": 0.6683,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "RR_cv",
+      "group": "11_rhythm_voltage",
+      "group_label": "11. Arrhythmia & Voltage",
+      "kind": "continuous",
+      "unit": "ratio",
+      "obs_rate": 1.0,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.3997,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.3997,
+          "auroc": 0.5631,
+          "n": 2103
+        },
+        "MI": {
+          "effect": 0.3246,
+          "auroc": 0.5695,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.3199,
+          "auroc": 0.5516,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.2334,
+          "auroc": 0.5375,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.1603,
+          "auroc": 0.5101,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "pNN50",
+      "group": "11_rhythm_voltage",
+      "group_label": "11. Arrhythmia & Voltage",
+      "kind": "presence",
+      "unit": "frac",
+      "obs_rate": 1.0,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.3009,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.3009,
+          "auroc": 0.56,
+          "n": 2103
+        },
+        "MI": {
+          "effect": 0.2515,
+          "auroc": 0.5651,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.2339,
+          "auroc": 0.5466,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.2389,
+          "auroc": 0.5492,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.0735,
+          "auroc": 0.5108,
+          "n": 2103
+        }
+      }
+    },
+    {
+      "name": "QRS_rms_limb",
+      "group": "11_rhythm_voltage",
+      "group_label": "11. Arrhythmia & Voltage",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.8909,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.2772,
+          "auroc": 0.5607,
+          "n": 2103
+        },
+        "MI": {
+          "effect": 0.0624,
+          "auroc": 0.5061,
+          "n": 2103
+        },
+        "STTC": {
+          "effect": 0.1975,
+          "auroc": 0.5406,
+          "n": 2103
+        },
+        "CD": {
+          "effect": 0.3213,
+          "auroc": 0.5617,
+          "n": 2103
+        },
+        "HYP": {
+          "effect": 0.8909,
+          "auroc": 0.7145,
+          "n": 2103
+        }
+      }
+    }
+  ],
+  "univariate_ptbxl_all": [
+    {
+      "name": "P_present",
+      "group": "1_wave_presence",
+      "group_label": "1. Wave Presence",
+      "kind": "presence",
+      "unit": "frac",
+      "obs_rate": 1.0,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.033,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.0196,
+          "auroc": 0.5026,
+          "n": 20885
+        },
+        "MI": {
+          "effect": -0.033,
+          "auroc": 0.5033,
+          "n": 20885
+        },
+        "STTC": {
+          "effect": -0.0043,
+          "auroc": 0.501,
+          "n": 20885
+        },
+        "CD": {
+          "effect": 0.0224,
+          "auroc": 0.5027,
+          "n": 20885
+        },
+        "HYP": {
+          "effect": -0.0134,
+          "auroc": 0.5018,
+          "n": 20885
+        }
+      }
+    },
+    {
+      "name": "Q_present",
+      "group": "1_wave_presence",
+      "group_label": "1. Wave Presence",
+      "kind": "presence",
+      "unit": "frac",
+      "obs_rate": 1.0,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.4623,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.408,
+          "auroc": 0.6014,
+          "n": 20885
+        },
+        "MI": {
+          "effect": -0.1836,
+          "auroc": 0.5462,
+          "n": 20885
+        },
+        "STTC": {
+          "effect": -0.3095,
+          "auroc": 0.5746,
+          "n": 20885
+        },
+        "CD": {
+          "effect": -0.4623,
+          "auroc": 0.6121,
+          "n": 20885
+        },
+        "HYP": {
+          "effect": -0.2564,
+          "auroc": 0.5432,
+          "n": 20885
+        }
+      }
+    },
+    {
+      "name": "R_present",
+      "group": "1_wave_presence",
+      "group_label": "1. Wave Presence",
+      "kind": "presence",
+      "unit": "frac",
+      "obs_rate": 1.0,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.0,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.0,
+          "auroc": 0.5,
+          "n": 20885
+        },
+        "MI": {
+          "effect": 0.0,
+          "auroc": 0.5,
+          "n": 20885
+        },
+        "STTC": {
+          "effect": 0.0,
+          "auroc": 0.5,
+          "n": 20885
+        },
+        "CD": {
+          "effect": 0.0,
+          "auroc": 0.5,
+          "n": 20885
+        },
+        "HYP": {
+          "effect": 0.0,
+          "auroc": 0.5,
+          "n": 20885
+        }
+      }
+    },
+    {
+      "name": "S_present",
+      "group": "1_wave_presence",
+      "group_label": "1. Wave Presence",
+      "kind": "presence",
+      "unit": "frac",
+      "obs_rate": 1.0,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.2034,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.179,
+          "auroc": 0.5362,
+          "n": 20885
+        },
+        "MI": {
+          "effect": -0.0142,
+          "auroc": 0.5084,
+          "n": 20885
+        },
+        "STTC": {
+          "effect": 0.2007,
+          "auroc": 0.5342,
+          "n": 20885
+        },
+        "CD": {
+          "effect": 0.2034,
+          "auroc": 0.5628,
+          "n": 20885
+        },
+        "HYP": {
+          "effect": 0.1303,
+          "auroc": 0.5356,
+          "n": 20885
+        }
+      }
+    },
+    {
+      "name": "T_present",
+      "group": "1_wave_presence",
+      "group_label": "1. Wave Presence",
+      "kind": "presence",
+      "unit": "frac",
+      "obs_rate": 1.0,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.1764,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.1509,
+          "auroc": 0.5249,
+          "n": 20885
+        },
+        "MI": {
+          "effect": -0.0716,
+          "auroc": 0.5152,
+          "n": 20885
+        },
+        "STTC": {
+          "effect": -0.0779,
+          "auroc": 0.517,
+          "n": 20885
+        },
+        "CD": {
+          "effect": -0.1764,
+          "auroc": 0.5222,
+          "n": 20885
+        },
+        "HYP": {
+          "effect": -0.0268,
+          "auroc": 0.501,
+          "n": 20885
+        }
+      }
+    },
+    {
+      "name": "U_present",
+      "group": "1_wave_presence",
+      "group_label": "1. Wave Presence",
+      "kind": "presence",
+      "unit": "frac",
+      "obs_rate": 1.0,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.2664,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.1681,
+          "auroc": 0.5575,
+          "n": 20885
+        },
+        "MI": {
+          "effect": 0.0826,
+          "auroc": 0.53,
+          "n": 20885
+        },
+        "STTC": {
+          "effect": 0.2387,
+          "auroc": 0.5783,
+          "n": 20885
+        },
+        "CD": {
+          "effect": 0.0029,
+          "auroc": 0.5051,
+          "n": 20885
+        },
+        "HYP": {
+          "effect": 0.2664,
+          "auroc": 0.5785,
+          "n": 20885
+        }
+      }
+    },
+    {
+      "name": "P_dur",
+      "group": "2_wave_durations",
+      "group_label": "2. Wave Durations",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 1.0,
+      "primary_condition": "STTC",
+      "max_abs_effect": 0.2631,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.2442,
+          "auroc": 0.5751,
+          "n": 20885
+        },
+        "MI": {
+          "effect": -0.13,
+          "auroc": 0.5424,
+          "n": 20885
+        },
+        "STTC": {
+          "effect": -0.2631,
+          "auroc": 0.5777,
+          "n": 20885
+        },
+        "CD": {
+          "effect": -0.166,
+          "auroc": 0.551,
+          "n": 20885
+        },
+        "HYP": {
+          "effect": -0.073,
+          "auroc": 0.524,
+          "n": 20885
+        }
+      }
+    },
+    {
+      "name": "Q_dur",
+      "group": "2_wave_durations",
+      "group_label": "2. Wave Durations",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.9933,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.0683,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.014,
+          "auroc": 0.5314,
+          "n": 20745
+        },
+        "MI": {
+          "effect": -0.0104,
+          "auroc": 0.5313,
+          "n": 20745
+        },
+        "STTC": {
+          "effect": -0.0106,
+          "auroc": 0.5051,
+          "n": 20745
+        },
+        "CD": {
+          "effect": 0.0683,
+          "auroc": 0.5348,
+          "n": 20745
+        },
+        "HYP": {
+          "effect": 0.0447,
+          "auroc": 0.5281,
+          "n": 20745
+        }
+      }
+    },
+    {
+      "name": "R_dur",
+      "group": "2_wave_durations",
+      "group_label": "2. Wave Durations",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.9956,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.4371,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.2246,
+          "auroc": 0.5464,
+          "n": 20793
+        },
+        "MI": {
+          "effect": -0.0641,
+          "auroc": 0.5319,
+          "n": 20793
+        },
+        "STTC": {
+          "effect": 0.3943,
+          "auroc": 0.5915,
+          "n": 20793
+        },
+        "CD": {
+          "effect": 0.0676,
+          "auroc": 0.5169,
+          "n": 20793
+        },
+        "HYP": {
+          "effect": 0.4371,
+          "auroc": 0.6125,
+          "n": 20793
+        }
+      }
+    },
+    {
+      "name": "S_dur",
+      "group": "2_wave_durations",
+      "group_label": "2. Wave Durations",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.8667,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.6526,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.2106,
+          "auroc": 0.5535,
+          "n": 18101
+        },
+        "MI": {
+          "effect": 0.1555,
+          "auroc": 0.5383,
+          "n": 18101
+        },
+        "STTC": {
+          "effect": -0.1087,
+          "auroc": 0.5368,
+          "n": 18101
+        },
+        "CD": {
+          "effect": 0.6526,
+          "auroc": 0.6721,
+          "n": 18101
+        },
+        "HYP": {
+          "effect": -0.0099,
+          "auroc": 0.5126,
+          "n": 18101
+        }
+      }
+    },
+    {
+      "name": "T_dur",
+      "group": "2_wave_durations",
+      "group_label": "2. Wave Durations",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.99,
+      "primary_condition": "STTC",
+      "max_abs_effect": 0.5695,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.4956,
+          "auroc": 0.6529,
+          "n": 20677
+        },
+        "MI": {
+          "effect": -0.3567,
+          "auroc": 0.6086,
+          "n": 20677
+        },
+        "STTC": {
+          "effect": -0.5695,
+          "auroc": 0.6702,
+          "n": 20677
+        },
+        "CD": {
+          "effect": -0.1118,
+          "auroc": 0.5436,
+          "n": 20677
+        },
+        "HYP": {
+          "effect": -0.1927,
+          "auroc": 0.5643,
+          "n": 20677
+        }
+      }
+    },
+    {
+      "name": "U_dur",
+      "group": "2_wave_durations",
+      "group_label": "2. Wave Durations",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.8208,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.5147,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.5147,
+          "auroc": 0.6431,
+          "n": 17143
+        },
+        "MI": {
+          "effect": -0.2775,
+          "auroc": 0.5789,
+          "n": 17143
+        },
+        "STTC": {
+          "effect": -0.3515,
+          "auroc": 0.6003,
+          "n": 17143
+        },
+        "CD": {
+          "effect": -0.3503,
+          "auroc": 0.6011,
+          "n": 17143
+        },
+        "HYP": {
+          "effect": -0.2597,
+          "auroc": 0.5763,
+          "n": 17143
+        }
+      }
+    },
+    {
+      "name": "PR_dur",
+      "group": "3_intervals",
+      "group_label": "3. Intervals",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.9989,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.3547,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.2299,
+          "auroc": 0.5531,
+          "n": 20861
+        },
+        "MI": {
+          "effect": 0.3547,
+          "auroc": 0.5908,
+          "n": 20861
+        },
+        "STTC": {
+          "effect": 0.0035,
+          "auroc": 0.5045,
+          "n": 20861
+        },
+        "CD": {
+          "effect": 0.2159,
+          "auroc": 0.5423,
+          "n": 20861
+        },
+        "HYP": {
+          "effect": 0.1074,
+          "auroc": 0.5238,
+          "n": 20861
+        }
+      }
+    },
+    {
+      "name": "QRS_dur",
+      "group": "3_intervals",
+      "group_label": "3. Intervals",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.9986,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.2768,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.0509,
+          "auroc": 0.5169,
+          "n": 20856
+        },
+        "MI": {
+          "effect": -0.1409,
+          "auroc": 0.5438,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": 0.0323,
+          "auroc": 0.5148,
+          "n": 20856
+        },
+        "CD": {
+          "effect": 0.2768,
+          "auroc": 0.5783,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": 0.171,
+          "auroc": 0.5527,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "ST_dur",
+      "group": "3_intervals",
+      "group_label": "3. Intervals",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.9989,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.2779,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.2779,
+          "auroc": 0.5438,
+          "n": 20861
+        },
+        "MI": {
+          "effect": -0.2304,
+          "auroc": 0.5421,
+          "n": 20861
+        },
+        "STTC": {
+          "effect": -0.2413,
+          "auroc": 0.5355,
+          "n": 20861
+        },
+        "CD": {
+          "effect": -0.2181,
+          "auroc": 0.5437,
+          "n": 20861
+        },
+        "HYP": {
+          "effect": -0.258,
+          "auroc": 0.5518,
+          "n": 20861
+        }
+      }
+    },
+    {
+      "name": "QT_dur",
+      "group": "3_intervals",
+      "group_label": "3. Intervals",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.9989,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.3289,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.2952,
+          "auroc": 0.5781,
+          "n": 20861
+        },
+        "MI": {
+          "effect": -0.3289,
+          "auroc": 0.5876,
+          "n": 20861
+        },
+        "STTC": {
+          "effect": -0.295,
+          "auroc": 0.5786,
+          "n": 20861
+        },
+        "CD": {
+          "effect": -0.0344,
+          "auroc": 0.5066,
+          "n": 20861
+        },
+        "HYP": {
+          "effect": -0.1078,
+          "auroc": 0.5244,
+          "n": 20861
+        }
+      }
+    },
+    {
+      "name": "QTc_Bazett",
+      "group": "3_intervals",
+      "group_label": "3. Intervals",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.9989,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.2214,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.0162,
+          "auroc": 0.5098,
+          "n": 20861
+        },
+        "MI": {
+          "effect": -0.2214,
+          "auroc": 0.5511,
+          "n": 20861
+        },
+        "STTC": {
+          "effect": -0.04,
+          "auroc": 0.5051,
+          "n": 20861
+        },
+        "CD": {
+          "effect": 0.1715,
+          "auroc": 0.5522,
+          "n": 20861
+        },
+        "HYP": {
+          "effect": 0.0556,
+          "auroc": 0.5291,
+          "n": 20861
+        }
+      }
+    },
+    {
+      "name": "QTc_Fridericia",
+      "group": "3_intervals",
+      "group_label": "3. Intervals",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 0.9989,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.2674,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.1223,
+          "auroc": 0.5253,
+          "n": 20861
+        },
+        "MI": {
+          "effect": -0.2674,
+          "auroc": 0.5683,
+          "n": 20861
+        },
+        "STTC": {
+          "effect": -0.1434,
+          "auroc": 0.5293,
+          "n": 20861
+        },
+        "CD": {
+          "effect": 0.1051,
+          "auroc": 0.532,
+          "n": 20861
+        },
+        "HYP": {
+          "effect": -0.001,
+          "auroc": 0.5098,
+          "n": 20861
+        }
+      }
+    },
+    {
+      "name": "P_amp_II",
+      "group": "4_lead2_u_amps",
+      "group_label": "4. Lead-II & U Amps",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.2048,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.1421,
+          "auroc": 0.5444,
+          "n": 20885
+        },
+        "MI": {
+          "effect": -0.1083,
+          "auroc": 0.5332,
+          "n": 20885
+        },
+        "STTC": {
+          "effect": -0.1959,
+          "auroc": 0.5576,
+          "n": 20885
+        },
+        "CD": {
+          "effect": -0.1075,
+          "auroc": 0.5352,
+          "n": 20885
+        },
+        "HYP": {
+          "effect": 0.2048,
+          "auroc": 0.5455,
+          "n": 20885
+        }
+      }
+    },
+    {
+      "name": "Q_amp_II",
+      "group": "4_lead2_u_amps",
+      "group_label": "4. Lead-II & U Amps",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.998,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.3939,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.1522,
+          "auroc": 0.5074,
+          "n": 20843
+        },
+        "MI": {
+          "effect": -0.3939,
+          "auroc": 0.5591,
+          "n": 20843
+        },
+        "STTC": {
+          "effect": 0.0889,
+          "auroc": 0.5322,
+          "n": 20843
+        },
+        "CD": {
+          "effect": 0.0603,
+          "auroc": 0.5326,
+          "n": 20843
+        },
+        "HYP": {
+          "effect": -0.131,
+          "auroc": 0.5149,
+          "n": 20843
+        }
+      }
+    },
+    {
+      "name": "R_amp_II",
+      "group": "4_lead2_u_amps",
+      "group_label": "4. Lead-II & U Amps",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.8392,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.6036,
+          "auroc": 0.6841,
+          "n": 20885
+        },
+        "MI": {
+          "effect": -0.7657,
+          "auroc": 0.7201,
+          "n": 20885
+        },
+        "STTC": {
+          "effect": 0.0582,
+          "auroc": 0.5143,
+          "n": 20885
+        },
+        "CD": {
+          "effect": -0.8392,
+          "auroc": 0.7434,
+          "n": 20885
+        },
+        "HYP": {
+          "effect": 0.4482,
+          "auroc": 0.6007,
+          "n": 20885
+        }
+      }
+    },
+    {
+      "name": "S_amp_II",
+      "group": "4_lead2_u_amps",
+      "group_label": "4. Lead-II & U Amps",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9922,
+      "primary_condition": "CD",
+      "max_abs_effect": 1.3193,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.5686,
+          "auroc": 0.6466,
+          "n": 20723
+        },
+        "MI": {
+          "effect": -0.3118,
+          "auroc": 0.5565,
+          "n": 20723
+        },
+        "STTC": {
+          "effect": -0.0819,
+          "auroc": 0.5453,
+          "n": 20723
+        },
+        "CD": {
+          "effect": -1.3193,
+          "auroc": 0.7698,
+          "n": 20723
+        },
+        "HYP": {
+          "effect": -0.2515,
+          "auroc": 0.5752,
+          "n": 20723
+        }
+      }
+    },
+    {
+      "name": "T_amp_II",
+      "group": "4_lead2_u_amps",
+      "group_label": "4. Lead-II & U Amps",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9998,
+      "primary_condition": "STTC",
+      "max_abs_effect": 1.2053,
+      "per_condition": {
+        "NORM": {
+          "effect": 1.1961,
+          "auroc": 0.8124,
+          "n": 20881
+        },
+        "MI": {
+          "effect": -0.6676,
+          "auroc": 0.6945,
+          "n": 20881
+        },
+        "STTC": {
+          "effect": -1.2053,
+          "auroc": 0.8267,
+          "n": 20881
+        },
+        "CD": {
+          "effect": -0.3913,
+          "auroc": 0.6144,
+          "n": 20881
+        },
+        "HYP": {
+          "effect": -0.5819,
+          "auroc": 0.6698,
+          "n": 20881
+        }
+      }
+    },
+    {
+      "name": "U_amp_V2V3",
+      "group": "4_lead2_u_amps",
+      "group_label": "4. Lead-II & U Amps",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.8469,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.5531,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.5531,
+          "auroc": 0.6816,
+          "n": 17687
+        },
+        "MI": {
+          "effect": 0.3765,
+          "auroc": 0.6149,
+          "n": 17687
+        },
+        "STTC": {
+          "effect": 0.3201,
+          "auroc": 0.6409,
+          "n": 17687
+        },
+        "CD": {
+          "effect": 0.3638,
+          "auroc": 0.6045,
+          "n": 17687
+        },
+        "HYP": {
+          "effect": 0.3846,
+          "auroc": 0.6208,
+          "n": 17687
+        }
+      }
+    },
+    {
+      "name": "R_amp_V5",
+      "group": "5_precordial_voltages",
+      "group_label": "5. Precordial Voltages",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9986,
+      "primary_condition": "HYP",
+      "max_abs_effect": 1.1378,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.1299,
+          "auroc": 0.5652,
+          "n": 20856
+        },
+        "MI": {
+          "effect": -0.4446,
+          "auroc": 0.6346,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": 0.3101,
+          "auroc": 0.5748,
+          "n": 20856
+        },
+        "CD": {
+          "effect": -0.4769,
+          "auroc": 0.6477,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": 1.1378,
+          "auroc": 0.7382,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "S_amp_V1",
+      "group": "5_precordial_voltages",
+      "group_label": "5. Precordial Voltages",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9986,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.9588,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.2037,
+          "auroc": 0.5289,
+          "n": 20856
+        },
+        "MI": {
+          "effect": 0.0047,
+          "auroc": 0.5017,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": -0.328,
+          "auroc": 0.5808,
+          "n": 20856
+        },
+        "CD": {
+          "effect": 0.0661,
+          "auroc": 0.5661,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": -0.9588,
+          "auroc": 0.7204,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "Sokolow_Lyon",
+      "group": "5_precordial_voltages",
+      "group_label": "5. Precordial Voltages",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9986,
+      "primary_condition": "HYP",
+      "max_abs_effect": 1.4391,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.0663,
+          "auroc": 0.5083,
+          "n": 20856
+        },
+        "MI": {
+          "effect": -0.2771,
+          "auroc": 0.5827,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": 0.4094,
+          "auroc": 0.5986,
+          "n": 20856
+        },
+        "CD": {
+          "effect": -0.3115,
+          "auroc": 0.6048,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": 1.4391,
+          "auroc": 0.7972,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "Cornell_voltage",
+      "group": "5_precordial_voltages",
+      "group_label": "5. Precordial Voltages",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9986,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.8602,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.7018,
+          "auroc": 0.6882,
+          "n": 20856
+        },
+        "MI": {
+          "effect": 0.4028,
+          "auroc": 0.6281,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": 0.4338,
+          "auroc": 0.6227,
+          "n": 20856
+        },
+        "CD": {
+          "effect": 0.6216,
+          "auroc": 0.6331,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": 0.8602,
+          "auroc": 0.6979,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "T_amp_V2",
+      "group": "5_precordial_voltages",
+      "group_label": "5. Precordial Voltages",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9998,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.7485,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.7485,
+          "auroc": 0.7249,
+          "n": 20881
+        },
+        "MI": {
+          "effect": -0.5508,
+          "auroc": 0.6638,
+          "n": 20881
+        },
+        "STTC": {
+          "effect": -0.7358,
+          "auroc": 0.7251,
+          "n": 20881
+        },
+        "CD": {
+          "effect": -0.319,
+          "auroc": 0.6006,
+          "n": 20881
+        },
+        "HYP": {
+          "effect": -0.1378,
+          "auroc": 0.5582,
+          "n": 20881
+        }
+      }
+    },
+    {
+      "name": "T_amp_V5",
+      "group": "5_precordial_voltages",
+      "group_label": "5. Precordial Voltages",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9998,
+      "primary_condition": "STTC",
+      "max_abs_effect": 1.2542,
+      "per_condition": {
+        "NORM": {
+          "effect": 1.2071,
+          "auroc": 0.8248,
+          "n": 20881
+        },
+        "MI": {
+          "effect": -0.7474,
+          "auroc": 0.7181,
+          "n": 20881
+        },
+        "STTC": {
+          "effect": -1.2542,
+          "auroc": 0.8451,
+          "n": 20881
+        },
+        "CD": {
+          "effect": -0.4172,
+          "auroc": 0.6262,
+          "n": 20881
+        },
+        "HYP": {
+          "effect": -0.5326,
+          "auroc": 0.6653,
+          "n": 20881
+        }
+      }
+    },
+    {
+      "name": "QRS_axis_deg",
+      "group": "6_axes_repol",
+      "group_label": "6. Axes & Repolarization",
+      "kind": "angle_deg",
+      "unit": "deg",
+      "obs_rate": 0.9986,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.4685,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.3452,
+          "auroc": 0.6828,
+          "n": 20856
+        },
+        "MI": {
+          "effect": -0.2958,
+          "auroc": 0.6761,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": -0.0792,
+          "auroc": 0.5511,
+          "n": 20856
+        },
+        "CD": {
+          "effect": -0.4685,
+          "auroc": 0.7256,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": -0.0347,
+          "auroc": 0.5397,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "T_axis_deg",
+      "group": "6_axes_repol",
+      "group_label": "6. Axes & Repolarization",
+      "kind": "angle_deg",
+      "unit": "deg",
+      "obs_rate": 0.99,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.4364,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.4364,
+          "auroc": 0.6681,
+          "n": 20677
+        },
+        "MI": {
+          "effect": -0.2865,
+          "auroc": 0.641,
+          "n": 20677
+        },
+        "STTC": {
+          "effect": -0.3848,
+          "auroc": 0.6633,
+          "n": 20677
+        },
+        "CD": {
+          "effect": -0.2351,
+          "auroc": 0.6258,
+          "n": 20677
+        },
+        "HYP": {
+          "effect": -0.2559,
+          "auroc": 0.6538,
+          "n": 20677
+        }
+      }
+    },
+    {
+      "name": "QRS_T_angle_deg",
+      "group": "6_axes_repol",
+      "group_label": "6. Axes & Repolarization",
+      "kind": "continuous",
+      "unit": "deg",
+      "obs_rate": 0.9888,
+      "primary_condition": "NORM",
+      "max_abs_effect": 1.0663,
+      "per_condition": {
+        "NORM": {
+          "effect": -1.0663,
+          "auroc": 0.7605,
+          "n": 20652
+        },
+        "MI": {
+          "effect": 0.7193,
+          "auroc": 0.6852,
+          "n": 20652
+        },
+        "STTC": {
+          "effect": 0.6542,
+          "auroc": 0.6667,
+          "n": 20652
+        },
+        "CD": {
+          "effect": 1.0007,
+          "auroc": 0.7489,
+          "n": 20652
+        },
+        "HYP": {
+          "effect": 0.6571,
+          "auroc": 0.6605,
+          "n": 20652
+        }
+      }
+    },
+    {
+      "name": "ST_dev_ant",
+      "group": "6_axes_repol",
+      "group_label": "6. Axes & Repolarization",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9986,
+      "primary_condition": "STTC",
+      "max_abs_effect": 0.3439,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.2966,
+          "auroc": 0.6054,
+          "n": 20856
+        },
+        "MI": {
+          "effect": -0.1025,
+          "auroc": 0.53,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": -0.3439,
+          "auroc": 0.6276,
+          "n": 20856
+        },
+        "CD": {
+          "effect": -0.1685,
+          "auroc": 0.5557,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": 0.1282,
+          "auroc": 0.5308,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "T_symmetry",
+      "group": "6_axes_repol",
+      "group_label": "6. Axes & Repolarization",
+      "kind": "continuous",
+      "unit": "ratio",
+      "obs_rate": 0.99,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.1792,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.1178,
+          "auroc": 0.5189,
+          "n": 20677
+        },
+        "MI": {
+          "effect": 0.1792,
+          "auroc": 0.5373,
+          "n": 20677
+        },
+        "STTC": {
+          "effect": -0.1293,
+          "auroc": 0.5516,
+          "n": 20677
+        },
+        "CD": {
+          "effect": 0.1301,
+          "auroc": 0.5281,
+          "n": 20677
+        },
+        "HYP": {
+          "effect": -0.1362,
+          "auroc": 0.5596,
+          "n": 20677
+        }
+      }
+    },
+    {
+      "name": "HR_bpm",
+      "group": "7_rhythm_hrv",
+      "group_label": "7. Rhythm & HRV",
+      "kind": "continuous",
+      "unit": "bpm",
+      "obs_rate": 1.0,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.4438,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.4438,
+          "auroc": 0.615,
+          "n": 20885
+        },
+        "MI": {
+          "effect": 0.2144,
+          "auroc": 0.5574,
+          "n": 20885
+        },
+        "STTC": {
+          "effect": 0.4266,
+          "auroc": 0.6085,
+          "n": 20885
+        },
+        "CD": {
+          "effect": 0.2598,
+          "auroc": 0.5707,
+          "n": 20885
+        },
+        "HYP": {
+          "effect": 0.2397,
+          "auroc": 0.565,
+          "n": 20885
+        }
+      }
+    },
+    {
+      "name": "RR_std_ms",
+      "group": "7_rhythm_hrv",
+      "group_label": "7. Rhythm & HRV",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 1.0,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.3252,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.3252,
+          "auroc": 0.5418,
+          "n": 20885
+        },
+        "MI": {
+          "effect": 0.2358,
+          "auroc": 0.5339,
+          "n": 20885
+        },
+        "STTC": {
+          "effect": 0.2818,
+          "auroc": 0.545,
+          "n": 20885
+        },
+        "CD": {
+          "effect": 0.1313,
+          "auroc": 0.5127,
+          "n": 20885
+        },
+        "HYP": {
+          "effect": 0.1122,
+          "auroc": 0.5016,
+          "n": 20885
+        }
+      }
+    },
+    {
+      "name": "RMSSD_ms",
+      "group": "7_rhythm_hrv",
+      "group_label": "7. Rhythm & HRV",
+      "kind": "continuous",
+      "unit": "ms",
+      "obs_rate": 1.0,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.3909,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.3909,
+          "auroc": 0.5544,
+          "n": 20885
+        },
+        "MI": {
+          "effect": 0.2726,
+          "auroc": 0.542,
+          "n": 20885
+        },
+        "STTC": {
+          "effect": 0.3342,
+          "auroc": 0.5526,
+          "n": 20885
+        },
+        "CD": {
+          "effect": 0.1856,
+          "auroc": 0.5257,
+          "n": 20885
+        },
+        "HYP": {
+          "effect": 0.1532,
+          "auroc": 0.5091,
+          "n": 20885
+        }
+      }
+    },
+    {
+      "name": "ST_dev_inf",
+      "group": "8_territorial_st_t",
+      "group_label": "8. Territorial ST / T",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9986,
+      "primary_condition": "STTC",
+      "max_abs_effect": 0.4141,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.2332,
+          "auroc": 0.5581,
+          "n": 20856
+        },
+        "MI": {
+          "effect": 0.1131,
+          "auroc": 0.5314,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": -0.4141,
+          "auroc": 0.6295,
+          "n": 20856
+        },
+        "CD": {
+          "effect": 0.0031,
+          "auroc": 0.534,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": -0.3419,
+          "auroc": 0.5925,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "ST_dev_lat",
+      "group": "8_territorial_st_t",
+      "group_label": "8. Territorial ST / T",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9986,
+      "primary_condition": "STTC",
+      "max_abs_effect": 0.9735,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.8901,
+          "auroc": 0.756,
+          "n": 20856
+        },
+        "MI": {
+          "effect": -0.4177,
+          "auroc": 0.6302,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": -0.9735,
+          "auroc": 0.7819,
+          "n": 20856
+        },
+        "CD": {
+          "effect": -0.4727,
+          "auroc": 0.6202,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": -0.882,
+          "auroc": 0.7248,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "ST_dev_max_abs",
+      "group": "8_territorial_st_t",
+      "group_label": "8. Territorial ST / T",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9986,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.5328,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.2491,
+          "auroc": 0.5505,
+          "n": 20856
+        },
+        "MI": {
+          "effect": 0.1124,
+          "auroc": 0.5367,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": -0.0557,
+          "auroc": 0.5001,
+          "n": 20856
+        },
+        "CD": {
+          "effect": 0.5328,
+          "auroc": 0.5928,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": 0.4837,
+          "auroc": 0.6529,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "T_amp_inf",
+      "group": "8_territorial_st_t",
+      "group_label": "8. Territorial ST / T",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9998,
+      "primary_condition": "STTC",
+      "max_abs_effect": 0.7725,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.7265,
+          "auroc": 0.7124,
+          "n": 20881
+        },
+        "MI": {
+          "effect": -0.3702,
+          "auroc": 0.6149,
+          "n": 20881
+        },
+        "STTC": {
+          "effect": -0.7725,
+          "auroc": 0.7351,
+          "n": 20881
+        },
+        "CD": {
+          "effect": -0.2275,
+          "auroc": 0.5568,
+          "n": 20881
+        },
+        "HYP": {
+          "effect": -0.3892,
+          "auroc": 0.6098,
+          "n": 20881
+        }
+      }
+    },
+    {
+      "name": "T_amp_lat",
+      "group": "8_territorial_st_t",
+      "group_label": "8. Territorial ST / T",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9998,
+      "primary_condition": "NORM",
+      "max_abs_effect": 1.3012,
+      "per_condition": {
+        "NORM": {
+          "effect": 1.3012,
+          "auroc": 0.8352,
+          "n": 20881
+        },
+        "MI": {
+          "effect": -0.789,
+          "auroc": 0.726,
+          "n": 20881
+        },
+        "STTC": {
+          "effect": -1.2932,
+          "auroc": 0.8489,
+          "n": 20881
+        },
+        "CD": {
+          "effect": -0.5383,
+          "auroc": 0.6435,
+          "n": 20881
+        },
+        "HYP": {
+          "effect": -0.7114,
+          "auroc": 0.6887,
+          "n": 20881
+        }
+      }
+    },
+    {
+      "name": "T_inv_count",
+      "group": "8_territorial_st_t",
+      "group_label": "8. Territorial ST / T",
+      "kind": "presence",
+      "unit": "frac",
+      "obs_rate": 0.9998,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.8395,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.8395,
+          "auroc": 0.6992,
+          "n": 20881
+        },
+        "MI": {
+          "effect": 0.5387,
+          "auroc": 0.6347,
+          "n": 20881
+        },
+        "STTC": {
+          "effect": 0.741,
+          "auroc": 0.6734,
+          "n": 20881
+        },
+        "CD": {
+          "effect": 0.6615,
+          "auroc": 0.6691,
+          "n": 20881
+        },
+        "HYP": {
+          "effect": 0.6854,
+          "auroc": 0.6624,
+          "n": 20881
+        }
+      }
+    },
+    {
+      "name": "Q_amp_inf",
+      "group": "9_q_waves",
+      "group_label": "9. Infarct Q-Waves",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9986,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.819,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.3965,
+          "auroc": 0.5503,
+          "n": 20856
+        },
+        "MI": {
+          "effect": -0.819,
+          "auroc": 0.6311,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": 0.0296,
+          "auroc": 0.5186,
+          "n": 20856
+        },
+        "CD": {
+          "effect": -0.0946,
+          "auroc": 0.5241,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": -0.1008,
+          "auroc": 0.5039,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "Q_amp_ant",
+      "group": "9_q_waves",
+      "group_label": "9. Infarct Q-Waves",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9986,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.6411,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.465,
+          "auroc": 0.6396,
+          "n": 20856
+        },
+        "MI": {
+          "effect": -0.6411,
+          "auroc": 0.637,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": -0.1042,
+          "auroc": 0.5551,
+          "n": 20856
+        },
+        "CD": {
+          "effect": -0.3201,
+          "auroc": 0.6007,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": -0.2552,
+          "auroc": 0.6162,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "Q_amp_lat",
+      "group": "9_q_waves",
+      "group_label": "9. Infarct Q-Waves",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9986,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.1437,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.0061,
+          "auroc": 0.5301,
+          "n": 20856
+        },
+        "MI": {
+          "effect": -0.054,
+          "auroc": 0.5147,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": 0.1184,
+          "auroc": 0.5366,
+          "n": 20856
+        },
+        "CD": {
+          "effect": 0.1194,
+          "auroc": 0.5508,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": -0.1437,
+          "auroc": 0.5047,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "Q_R_ratio_inf",
+      "group": "9_q_waves",
+      "group_label": "9. Infarct Q-Waves",
+      "kind": "continuous",
+      "unit": "ratio",
+      "obs_rate": 0.9986,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.8724,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.5067,
+          "auroc": 0.629,
+          "n": 20856
+        },
+        "MI": {
+          "effect": 0.8724,
+          "auroc": 0.6999,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": -0.0148,
+          "auroc": 0.5026,
+          "n": 20856
+        },
+        "CD": {
+          "effect": 0.2318,
+          "auroc": 0.565,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": -0.0574,
+          "auroc": 0.526,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "Q_R_ratio_ant",
+      "group": "9_q_waves",
+      "group_label": "9. Infarct Q-Waves",
+      "kind": "continuous",
+      "unit": "ratio",
+      "obs_rate": 0.9986,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.8634,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.6375,
+          "auroc": 0.6449,
+          "n": 20856
+        },
+        "MI": {
+          "effect": 0.8634,
+          "auroc": 0.6707,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": 0.2132,
+          "auroc": 0.5655,
+          "n": 20856
+        },
+        "CD": {
+          "effect": 0.433,
+          "auroc": 0.6077,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": 0.2539,
+          "auroc": 0.5574,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "Q_R_ratio_lat",
+      "group": "9_q_waves",
+      "group_label": "9. Infarct Q-Waves",
+      "kind": "continuous",
+      "unit": "ratio",
+      "obs_rate": 0.9986,
+      "primary_condition": "MI",
+      "max_abs_effect": 0.2081,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.0455,
+          "auroc": 0.5171,
+          "n": 20856
+        },
+        "MI": {
+          "effect": 0.2081,
+          "auroc": 0.5253,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": -0.1734,
+          "auroc": 0.5677,
+          "n": 20856
+        },
+        "CD": {
+          "effect": 0.1304,
+          "auroc": 0.513,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": -0.1549,
+          "auroc": 0.5995,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "R_amp_V1",
+      "group": "10_conduction_hypertrophy",
+      "group_label": "10. Conduction & Hypertrophy",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9986,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.3139,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.0056,
+          "auroc": 0.5744,
+          "n": 20856
+        },
+        "MI": {
+          "effect": -0.1619,
+          "auroc": 0.6218,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": -0.1842,
+          "auroc": 0.5568,
+          "n": 20856
+        },
+        "CD": {
+          "effect": 0.3139,
+          "auroc": 0.5003,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": 0.1871,
+          "auroc": 0.5176,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "R_S_ratio_V1",
+      "group": "10_conduction_hypertrophy",
+      "group_label": "10. Conduction & Hypertrophy",
+      "kind": "continuous",
+      "unit": "ratio",
+      "obs_rate": 0.9986,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.821,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.2527,
+          "auroc": 0.5795,
+          "n": 20856
+        },
+        "MI": {
+          "effect": 0.1289,
+          "auroc": 0.6079,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": -0.2144,
+          "auroc": 0.583,
+          "n": 20856
+        },
+        "CD": {
+          "effect": 0.821,
+          "auroc": 0.5271,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": -0.0106,
+          "auroc": 0.5882,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "S_amp_V6",
+      "group": "10_conduction_hypertrophy",
+      "group_label": "10. Conduction & Hypertrophy",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9986,
+      "primary_condition": "CD",
+      "max_abs_effect": 0.7528,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.3354,
+          "auroc": 0.5486,
+          "n": 20856
+        },
+        "MI": {
+          "effect": -0.2605,
+          "auroc": 0.5334,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": 0.0297,
+          "auroc": 0.5231,
+          "n": 20856
+        },
+        "CD": {
+          "effect": -0.7528,
+          "auroc": 0.6267,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": -0.1385,
+          "auroc": 0.5217,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "R_amp_aVL",
+      "group": "10_conduction_hypertrophy",
+      "group_label": "10. Conduction & Hypertrophy",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9986,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.6655,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.5596,
+          "auroc": 0.6517,
+          "n": 20856
+        },
+        "MI": {
+          "effect": 0.4027,
+          "auroc": 0.6197,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": 0.2555,
+          "auroc": 0.5673,
+          "n": 20856
+        },
+        "CD": {
+          "effect": 0.4667,
+          "auroc": 0.6202,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": 0.6655,
+          "auroc": 0.6437,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "QRS_net_V1",
+      "group": "10_conduction_hypertrophy",
+      "group_label": "10. Conduction & Hypertrophy",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9986,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.8138,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.1867,
+          "auroc": 0.5457,
+          "n": 20856
+        },
+        "MI": {
+          "effect": -0.0415,
+          "auroc": 0.5246,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": -0.364,
+          "auroc": 0.5912,
+          "n": 20856
+        },
+        "CD": {
+          "effect": 0.1668,
+          "auroc": 0.5615,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": -0.8138,
+          "auroc": 0.7058,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "QRS_net_V6",
+      "group": "10_conduction_hypertrophy",
+      "group_label": "10. Conduction & Hypertrophy",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9986,
+      "primary_condition": "HYP",
+      "max_abs_effect": 1.022,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.2517,
+          "auroc": 0.5904,
+          "n": 20856
+        },
+        "MI": {
+          "effect": -0.5217,
+          "auroc": 0.6507,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": 0.2903,
+          "auroc": 0.5709,
+          "n": 20856
+        },
+        "CD": {
+          "effect": -0.6857,
+          "auroc": 0.6896,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": 1.022,
+          "auroc": 0.7363,
+          "n": 20856
+        }
+      }
+    },
+    {
+      "name": "P_term_V1",
+      "group": "10_conduction_hypertrophy",
+      "group_label": "10. Conduction & Hypertrophy",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 1.0,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.511,
+      "per_condition": {
+        "NORM": {
+          "effect": 0.2801,
+          "auroc": 0.5657,
+          "n": 20885
+        },
+        "MI": {
+          "effect": -0.2497,
+          "auroc": 0.5629,
+          "n": 20885
+        },
+        "STTC": {
+          "effect": -0.0853,
+          "auroc": 0.5121,
+          "n": 20885
+        },
+        "CD": {
+          "effect": -0.205,
+          "auroc": 0.5434,
+          "n": 20885
+        },
+        "HYP": {
+          "effect": -0.511,
+          "auroc": 0.6172,
+          "n": 20885
+        }
+      }
+    },
+    {
+      "name": "RR_cv",
+      "group": "11_rhythm_voltage",
+      "group_label": "11. Arrhythmia & Voltage",
+      "kind": "continuous",
+      "unit": "ratio",
+      "obs_rate": 1.0,
+      "primary_condition": "NORM",
+      "max_abs_effect": 0.418,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.418,
+          "auroc": 0.5572,
+          "n": 20885
+        },
+        "MI": {
+          "effect": 0.2747,
+          "auroc": 0.5414,
+          "n": 20885
+        },
+        "STTC": {
+          "effect": 0.3808,
+          "auroc": 0.5599,
+          "n": 20885
+        },
+        "CD": {
+          "effect": 0.1809,
+          "auroc": 0.5219,
+          "n": 20885
+        },
+        "HYP": {
+          "effect": 0.1518,
+          "auroc": 0.5064,
+          "n": 20885
+        }
+      }
+    },
+    {
+      "name": "pNN50",
+      "group": "11_rhythm_voltage",
+      "group_label": "11. Arrhythmia & Voltage",
+      "kind": "presence",
+      "unit": "frac",
+      "obs_rate": 1.0,
+      "primary_condition": "STTC",
+      "max_abs_effect": 0.2951,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.2926,
+          "auroc": 0.5552,
+          "n": 20885
+        },
+        "MI": {
+          "effect": 0.1875,
+          "auroc": 0.5392,
+          "n": 20885
+        },
+        "STTC": {
+          "effect": 0.2951,
+          "auroc": 0.5578,
+          "n": 20885
+        },
+        "CD": {
+          "effect": 0.155,
+          "auroc": 0.5309,
+          "n": 20885
+        },
+        "HYP": {
+          "effect": 0.0972,
+          "auroc": 0.5127,
+          "n": 20885
+        }
+      }
+    },
+    {
+      "name": "QRS_rms_limb",
+      "group": "11_rhythm_voltage",
+      "group_label": "11. Arrhythmia & Voltage",
+      "kind": "continuous",
+      "unit": "mV",
+      "obs_rate": 0.9986,
+      "primary_condition": "HYP",
+      "max_abs_effect": 0.936,
+      "per_condition": {
+        "NORM": {
+          "effect": -0.2568,
+          "auroc": 0.5561,
+          "n": 20856
+        },
+        "MI": {
+          "effect": 0.0229,
+          "auroc": 0.5036,
+          "n": 20856
+        },
+        "STTC": {
+          "effect": 0.2034,
+          "auroc": 0.5493,
+          "n": 20856
+        },
+        "CD": {
+          "effect": 0.294,
+          "auroc": 0.5579,
+          "n": 20856
+        },
+        "HYP": {
+          "effect": 0.936,
+          "auroc": 0.7218,
+          "n": 20856
+        }
+      }
+    }
+  ],
+  "predictive_power": {
+    "schemas": {
+      "minimal": {
+        "num_concepts": 12,
+        "ptbxl_test_macro_auroc": 0.6926,
+        "ptbxl_test_per_class": {
+          "NORM": 0.7543,
+          "MI": 0.6357,
+          "STTC": 0.7404,
+          "CD": 0.683,
+          "HYP": 0.6497
+        },
+        "ood_macro_avg_auroc": 0.6902,
+        "ood_cohorts": {
+          "ood_georgia_ecg": 0.6474,
+          "ood_chapman_shaoxing": 0.7033,
+          "ood_code15": 0.7199
+        }
+      },
+      "rich": {
+        "num_concepts": 38,
+        "ptbxl_test_macro_auroc": 0.8647,
+        "ptbxl_test_per_class": {
+          "NORM": 0.8964,
+          "MI": 0.8165,
+          "STTC": 0.8897,
+          "CD": 0.8624,
+          "HYP": 0.8586
+        },
+        "ood_macro_avg_auroc": 0.8337,
+        "ood_cohorts": {
+          "ood_georgia_ecg": 0.7766,
+          "ood_chapman_shaoxing": 0.8615,
+          "ood_code15": 0.863
+        }
+      },
+      "clinical_12lead": {
+        "num_concepts": 60,
+        "ptbxl_test_macro_auroc": 0.8843,
+        "ptbxl_test_per_class": {
+          "NORM": 0.9131,
+          "MI": 0.8596,
+          "STTC": 0.8956,
+          "CD": 0.878,
+          "HYP": 0.8749
+        },
+        "ood_macro_avg_auroc": 0.8535,
+        "ood_cohorts": {
+          "ood_georgia_ecg": 0.8147,
+          "ood_chapman_shaoxing": 0.8687,
+          "ood_code15": 0.8772
+        }
+      }
+    },
+    "groups": {
+      "1_wave_presence": {
+        "group": "1_wave_presence",
+        "label": "1. Wave Presence",
+        "n_concepts": 6,
+        "concepts": [
+          "P_present",
+          "Q_present",
+          "R_present",
+          "S_present",
+          "T_present",
+          "U_present"
+        ],
+        "standalone": {
+          "ptbxl_test_macro_auroc": 0.6068,
+          "ptbxl_test_per_class": {
+            "NORM": 0.6306,
+            "MI": 0.5601,
+            "STTC": 0.6248,
+            "CD": 0.6291,
+            "HYP": 0.5892
+          },
+          "ood_macro_avg_auroc": 0.5955,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.5671,
+            "ood_chapman_shaoxing": 0.6098,
+            "ood_code15": 0.6095
+          }
+        },
+        "logo": {
+          "ptbxl_test_macro_auroc": 0.8843,
+          "ptbxl_test_per_class": {
+            "NORM": 0.9126,
+            "MI": 0.8603,
+            "STTC": 0.8961,
+            "CD": 0.8779,
+            "HYP": 0.8748
+          },
+          "ood_macro_avg_auroc": 0.8545,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.8168,
+            "ood_chapman_shaoxing": 0.8688,
+            "ood_code15": 0.878
+          }
+        },
+        "logo_macro_auroc_drop": 0.0,
+        "logo_ood_macro_auroc_drop": -0.001,
+        "logo_per_class_drop": {
+          "NORM": 0.0005,
+          "MI": -0.0007,
+          "STTC": -0.0005,
+          "CD": 0.0001,
+          "HYP": 0.0001
+        }
+      },
+      "2_wave_durations": {
+        "group": "2_wave_durations",
+        "label": "2. Wave Durations",
+        "n_concepts": 6,
+        "concepts": [
+          "P_dur",
+          "Q_dur",
+          "R_dur",
+          "S_dur",
+          "T_dur",
+          "U_dur"
+        ],
+        "standalone": {
+          "ptbxl_test_macro_auroc": 0.6655,
+          "ptbxl_test_per_class": {
+            "NORM": 0.6925,
+            "MI": 0.6308,
+            "STTC": 0.6902,
+            "CD": 0.6937,
+            "HYP": 0.6205
+          },
+          "ood_macro_avg_auroc": 0.6532,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.6194,
+            "ood_chapman_shaoxing": 0.6447,
+            "ood_code15": 0.6956
+          }
+        },
+        "logo": {
+          "ptbxl_test_macro_auroc": 0.8818,
+          "ptbxl_test_per_class": {
+            "NORM": 0.9121,
+            "MI": 0.8581,
+            "STTC": 0.8956,
+            "CD": 0.8725,
+            "HYP": 0.8709
+          },
+          "ood_macro_avg_auroc": 0.8508,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.814,
+            "ood_chapman_shaoxing": 0.8667,
+            "ood_code15": 0.8716
+          }
+        },
+        "logo_macro_auroc_drop": 0.0025,
+        "logo_ood_macro_auroc_drop": 0.0027,
+        "logo_per_class_drop": {
+          "NORM": 0.001,
+          "MI": 0.0015,
+          "STTC": 0.0,
+          "CD": 0.0055,
+          "HYP": 0.004
+        }
+      },
+      "3_intervals": {
+        "group": "3_intervals",
+        "label": "3. Intervals",
+        "n_concepts": 6,
+        "concepts": [
+          "PR_dur",
+          "QRS_dur",
+          "ST_dur",
+          "QT_dur",
+          "QTc_Bazett",
+          "QTc_Fridericia"
+        ],
+        "standalone": {
+          "ptbxl_test_macro_auroc": 0.6506,
+          "ptbxl_test_per_class": {
+            "NORM": 0.6783,
+            "MI": 0.6513,
+            "STTC": 0.6264,
+            "CD": 0.6838,
+            "HYP": 0.6134
+          },
+          "ood_macro_avg_auroc": 0.6671,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.6065,
+            "ood_chapman_shaoxing": 0.6749,
+            "ood_code15": 0.7198
+          }
+        },
+        "logo": {
+          "ptbxl_test_macro_auroc": 0.8814,
+          "ptbxl_test_per_class": {
+            "NORM": 0.9109,
+            "MI": 0.8582,
+            "STTC": 0.8945,
+            "CD": 0.8698,
+            "HYP": 0.8736
+          },
+          "ood_macro_avg_auroc": 0.8455,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.8078,
+            "ood_chapman_shaoxing": 0.8614,
+            "ood_code15": 0.8672
+          }
+        },
+        "logo_macro_auroc_drop": 0.0029,
+        "logo_ood_macro_auroc_drop": 0.008,
+        "logo_per_class_drop": {
+          "NORM": 0.0022,
+          "MI": 0.0014,
+          "STTC": 0.0011,
+          "CD": 0.0082,
+          "HYP": 0.0013
+        }
+      },
+      "4_lead2_u_amps": {
+        "group": "4_lead2_u_amps",
+        "label": "4. Lead-II & U Amps",
+        "n_concepts": 6,
+        "concepts": [
+          "P_amp_II",
+          "Q_amp_II",
+          "R_amp_II",
+          "S_amp_II",
+          "T_amp_II",
+          "U_amp_V2V3"
+        ],
+        "standalone": {
+          "ptbxl_test_macro_auroc": 0.7972,
+          "ptbxl_test_per_class": {
+            "NORM": 0.8404,
+            "MI": 0.7775,
+            "STTC": 0.8389,
+            "CD": 0.8075,
+            "HYP": 0.7216
+          },
+          "ood_macro_avg_auroc": 0.7696,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.7349,
+            "ood_chapman_shaoxing": 0.7629,
+            "ood_code15": 0.811
+          }
+        },
+        "logo": {
+          "ptbxl_test_macro_auroc": 0.8815,
+          "ptbxl_test_per_class": {
+            "NORM": 0.9132,
+            "MI": 0.8563,
+            "STTC": 0.8955,
+            "CD": 0.8707,
+            "HYP": 0.8718
+          },
+          "ood_macro_avg_auroc": 0.854,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.813,
+            "ood_chapman_shaoxing": 0.8661,
+            "ood_code15": 0.883
+          }
+        },
+        "logo_macro_auroc_drop": 0.0028,
+        "logo_ood_macro_auroc_drop": -0.0005,
+        "logo_per_class_drop": {
+          "NORM": -0.0001,
+          "MI": 0.0033,
+          "STTC": 0.0001,
+          "CD": 0.0073,
+          "HYP": 0.0031
+        }
+      },
+      "5_precordial_voltages": {
+        "group": "5_precordial_voltages",
+        "label": "5. Precordial Voltages",
+        "n_concepts": 6,
+        "concepts": [
+          "R_amp_V5",
+          "S_amp_V1",
+          "Sokolow_Lyon",
+          "Cornell_voltage",
+          "T_amp_V2",
+          "T_amp_V5"
+        ],
+        "standalone": {
+          "ptbxl_test_macro_auroc": 0.8064,
+          "ptbxl_test_per_class": {
+            "NORM": 0.8489,
+            "MI": 0.7516,
+            "STTC": 0.8803,
+            "CD": 0.7307,
+            "HYP": 0.8206
+          },
+          "ood_macro_avg_auroc": 0.7564,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.7388,
+            "ood_chapman_shaoxing": 0.7905,
+            "ood_code15": 0.7398
+          }
+        },
+        "logo": {
+          "ptbxl_test_macro_auroc": 0.8803,
+          "ptbxl_test_per_class": {
+            "NORM": 0.9107,
+            "MI": 0.8587,
+            "STTC": 0.8896,
+            "CD": 0.8747,
+            "HYP": 0.868
+          },
+          "ood_macro_avg_auroc": 0.8465,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.8105,
+            "ood_chapman_shaoxing": 0.856,
+            "ood_code15": 0.873
+          }
+        },
+        "logo_macro_auroc_drop": 0.004,
+        "logo_ood_macro_auroc_drop": 0.007,
+        "logo_per_class_drop": {
+          "NORM": 0.0024,
+          "MI": 0.0009,
+          "STTC": 0.006,
+          "CD": 0.0033,
+          "HYP": 0.0069
+        }
+      },
+      "6_axes_repol": {
+        "group": "6_axes_repol",
+        "label": "6. Axes & Repolarization",
+        "n_concepts": 5,
+        "concepts": [
+          "QRS_axis_deg",
+          "T_axis_deg",
+          "QRS_T_angle_deg",
+          "ST_dev_ant",
+          "T_symmetry"
+        ],
+        "standalone": {
+          "ptbxl_test_macro_auroc": 0.7766,
+          "ptbxl_test_per_class": {
+            "NORM": 0.844,
+            "MI": 0.7417,
+            "STTC": 0.8069,
+            "CD": 0.8063,
+            "HYP": 0.6843
+          },
+          "ood_macro_avg_auroc": 0.7391,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.6688,
+            "ood_chapman_shaoxing": 0.7495,
+            "ood_code15": 0.799
+          }
+        },
+        "logo": {
+          "ptbxl_test_macro_auroc": 0.8828,
+          "ptbxl_test_per_class": {
+            "NORM": 0.9107,
+            "MI": 0.8582,
+            "STTC": 0.8959,
+            "CD": 0.8802,
+            "HYP": 0.8688
+          },
+          "ood_macro_avg_auroc": 0.851,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.8133,
+            "ood_chapman_shaoxing": 0.8633,
+            "ood_code15": 0.8763
+          }
+        },
+        "logo_macro_auroc_drop": 0.0015,
+        "logo_ood_macro_auroc_drop": 0.0025,
+        "logo_per_class_drop": {
+          "NORM": 0.0024,
+          "MI": 0.0014,
+          "STTC": -0.0003,
+          "CD": -0.0022,
+          "HYP": 0.0061
+        }
+      },
+      "7_rhythm_hrv": {
+        "group": "7_rhythm_hrv",
+        "label": "7. Rhythm & HRV",
+        "n_concepts": 3,
+        "concepts": [
+          "HR_bpm",
+          "RR_std_ms",
+          "RMSSD_ms"
+        ],
+        "standalone": {
+          "ptbxl_test_macro_auroc": 0.623,
+          "ptbxl_test_per_class": {
+            "NORM": 0.6753,
+            "MI": 0.6203,
+            "STTC": 0.6212,
+            "CD": 0.6145,
+            "HYP": 0.5838
+          },
+          "ood_macro_avg_auroc": 0.6019,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.5616,
+            "ood_chapman_shaoxing": 0.6413,
+            "ood_code15": 0.6028
+          }
+        },
+        "logo": {
+          "ptbxl_test_macro_auroc": 0.8836,
+          "ptbxl_test_per_class": {
+            "NORM": 0.9132,
+            "MI": 0.8587,
+            "STTC": 0.8951,
+            "CD": 0.8772,
+            "HYP": 0.874
+          },
+          "ood_macro_avg_auroc": 0.8538,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.8144,
+            "ood_chapman_shaoxing": 0.8684,
+            "ood_code15": 0.8785
+          }
+        },
+        "logo_macro_auroc_drop": 0.0007,
+        "logo_ood_macro_auroc_drop": -0.0003,
+        "logo_per_class_drop": {
+          "NORM": -0.0001,
+          "MI": 0.0009,
+          "STTC": 0.0005,
+          "CD": 0.0008,
+          "HYP": 0.0009
+        }
+      },
+      "8_territorial_st_t": {
+        "group": "8_territorial_st_t",
+        "label": "8. Territorial ST / T",
+        "n_concepts": 6,
+        "concepts": [
+          "ST_dev_inf",
+          "ST_dev_lat",
+          "ST_dev_max_abs",
+          "T_amp_inf",
+          "T_amp_lat",
+          "T_inv_count"
+        ],
+        "standalone": {
+          "ptbxl_test_macro_auroc": 0.7863,
+          "ptbxl_test_per_class": {
+            "NORM": 0.8668,
+            "MI": 0.7409,
+            "STTC": 0.8636,
+            "CD": 0.7116,
+            "HYP": 0.7484
+          },
+          "ood_macro_avg_auroc": 0.7275,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.6769,
+            "ood_chapman_shaoxing": 0.7642,
+            "ood_code15": 0.7413
+          }
+        },
+        "logo": {
+          "ptbxl_test_macro_auroc": 0.8819,
+          "ptbxl_test_per_class": {
+            "NORM": 0.9077,
+            "MI": 0.8568,
+            "STTC": 0.8937,
+            "CD": 0.8761,
+            "HYP": 0.875
+          },
+          "ood_macro_avg_auroc": 0.8527,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.816,
+            "ood_chapman_shaoxing": 0.8699,
+            "ood_code15": 0.8723
+          }
+        },
+        "logo_macro_auroc_drop": 0.0024,
+        "logo_ood_macro_auroc_drop": 0.0008,
+        "logo_per_class_drop": {
+          "NORM": 0.0054,
+          "MI": 0.0028,
+          "STTC": 0.0019,
+          "CD": 0.0019,
+          "HYP": -0.0001
+        }
+      },
+      "9_q_waves": {
+        "group": "9_q_waves",
+        "label": "9. Infarct Q-Waves",
+        "n_concepts": 6,
+        "concepts": [
+          "Q_amp_inf",
+          "Q_amp_ant",
+          "Q_amp_lat",
+          "Q_R_ratio_inf",
+          "Q_R_ratio_ant",
+          "Q_R_ratio_lat"
+        ],
+        "standalone": {
+          "ptbxl_test_macro_auroc": 0.6688,
+          "ptbxl_test_per_class": {
+            "NORM": 0.7105,
+            "MI": 0.7877,
+            "STTC": 0.5937,
+            "CD": 0.6323,
+            "HYP": 0.6197
+          },
+          "ood_macro_avg_auroc": 0.6234,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.5918,
+            "ood_chapman_shaoxing": 0.6353,
+            "ood_code15": 0.643
+          }
+        },
+        "logo": {
+          "ptbxl_test_macro_auroc": 0.8769,
+          "ptbxl_test_per_class": {
+            "NORM": 0.9076,
+            "MI": 0.8318,
+            "STTC": 0.8941,
+            "CD": 0.878,
+            "HYP": 0.8728
+          },
+          "ood_macro_avg_auroc": 0.8425,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.7847,
+            "ood_chapman_shaoxing": 0.8682,
+            "ood_code15": 0.8745
+          }
+        },
+        "logo_macro_auroc_drop": 0.0074,
+        "logo_ood_macro_auroc_drop": 0.011,
+        "logo_per_class_drop": {
+          "NORM": 0.0055,
+          "MI": 0.0278,
+          "STTC": 0.0015,
+          "CD": 0.0,
+          "HYP": 0.0021
+        }
+      },
+      "10_conduction_hypertrophy": {
+        "group": "10_conduction_hypertrophy",
+        "label": "10. Conduction & Hypertrophy",
+        "n_concepts": 7,
+        "concepts": [
+          "R_amp_V1",
+          "R_S_ratio_V1",
+          "S_amp_V6",
+          "R_amp_aVL",
+          "QRS_net_V1",
+          "QRS_net_V6",
+          "P_term_V1"
+        ],
+        "standalone": {
+          "ptbxl_test_macro_auroc": 0.7395,
+          "ptbxl_test_per_class": {
+            "NORM": 0.7396,
+            "MI": 0.7187,
+            "STTC": 0.6428,
+            "CD": 0.7732,
+            "HYP": 0.8233
+          },
+          "ood_macro_avg_auroc": 0.7187,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.6797,
+            "ood_chapman_shaoxing": 0.7252,
+            "ood_code15": 0.7511
+          }
+        },
+        "logo": {
+          "ptbxl_test_macro_auroc": 0.8809,
+          "ptbxl_test_per_class": {
+            "NORM": 0.9111,
+            "MI": 0.8596,
+            "STTC": 0.8935,
+            "CD": 0.8722,
+            "HYP": 0.8681
+          },
+          "ood_macro_avg_auroc": 0.8457,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.7998,
+            "ood_chapman_shaoxing": 0.8656,
+            "ood_code15": 0.8718
+          }
+        },
+        "logo_macro_auroc_drop": 0.0034,
+        "logo_ood_macro_auroc_drop": 0.0078,
+        "logo_per_class_drop": {
+          "NORM": 0.002,
+          "MI": 0.0,
+          "STTC": 0.0021,
+          "CD": 0.0058,
+          "HYP": 0.0068
+        }
+      },
+      "11_rhythm_voltage": {
+        "group": "11_rhythm_voltage",
+        "label": "11. Arrhythmia & Voltage",
+        "n_concepts": 3,
+        "concepts": [
+          "RR_cv",
+          "pNN50",
+          "QRS_rms_limb"
+        ],
+        "standalone": {
+          "ptbxl_test_macro_auroc": 0.6259,
+          "ptbxl_test_per_class": {
+            "NORM": 0.6326,
+            "MI": 0.5889,
+            "STTC": 0.5978,
+            "CD": 0.5916,
+            "HYP": 0.7186
+          },
+          "ood_macro_avg_auroc": 0.5995,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.5889,
+            "ood_chapman_shaoxing": 0.6488,
+            "ood_code15": 0.5609
+          }
+        },
+        "logo": {
+          "ptbxl_test_macro_auroc": 0.8832,
+          "ptbxl_test_per_class": {
+            "NORM": 0.9131,
+            "MI": 0.8589,
+            "STTC": 0.8951,
+            "CD": 0.8743,
+            "HYP": 0.8745
+          },
+          "ood_macro_avg_auroc": 0.8574,
+          "ood_cohorts": {
+            "ood_georgia_ecg": 0.8137,
+            "ood_chapman_shaoxing": 0.8705,
+            "ood_code15": 0.8881
+          }
+        },
+        "logo_macro_auroc_drop": 0.0011,
+        "logo_ood_macro_auroc_drop": -0.0039,
+        "logo_per_class_drop": {
+          "NORM": 0.0,
+          "MI": 0.0007,
+          "STTC": 0.0005,
+          "CD": 0.0037,
+          "HYP": 0.0004
+        }
+      }
+    }
+  },
+  "cross_cohort_stability": {
+    "ood_georgia_ecg": {
+      "macro_profile_r": 0.8014,
+      "macro_sign_agreement": 0.8102,
+      "per_condition": {
+        "NORM": {
+          "pearson_r": 0.9159,
+          "sign_agreement": 0.8814,
+          "n_concepts": 59
+        },
+        "MI": {
+          "pearson_r": 0.3661,
+          "sign_agreement": 0.6102,
+          "n_concepts": 59
+        },
+        "STTC": {
+          "pearson_r": 0.9446,
+          "sign_agreement": 0.8644,
+          "n_concepts": 59
+        },
+        "CD": {
+          "pearson_r": 0.8851,
+          "sign_agreement": 0.8814,
+          "n_concepts": 59
+        },
+        "HYP": {
+          "pearson_r": 0.8951,
+          "sign_agreement": 0.8136,
+          "n_concepts": 59
+        }
+      }
+    },
+    "ood_chapman_shaoxing": {
+      "macro_profile_r": 0.8647,
+      "macro_sign_agreement": 0.8559,
+      "per_condition": {
+        "NORM": {
+          "pearson_r": null,
+          "sign_agreement": null,
+          "n_concepts": 0
+        },
+        "MI": {
+          "pearson_r": 0.826,
+          "sign_agreement": 0.8814,
+          "n_concepts": 59
+        },
+        "STTC": {
+          "pearson_r": 0.9022,
+          "sign_agreement": 0.8305,
+          "n_concepts": 59
+        },
+        "CD": {
+          "pearson_r": 0.8416,
+          "sign_agreement": 0.8644,
+          "n_concepts": 59
+        },
+        "HYP": {
+          "pearson_r": 0.8891,
+          "sign_agreement": 0.8475,
+          "n_concepts": 59
+        }
+      }
+    },
+    "ood_code15": {
+      "macro_profile_r": 0.8927,
+      "macro_sign_agreement": 0.839,
+      "per_condition": {
+        "NORM": {
+          "pearson_r": 0.8747,
+          "sign_agreement": 0.7966,
+          "n_concepts": 59
+        },
+        "MI": {
+          "pearson_r": null,
+          "sign_agreement": null,
+          "n_concepts": 0
+        },
+        "STTC": {
+          "pearson_r": null,
+          "sign_agreement": null,
+          "n_concepts": 0
+        },
+        "CD": {
+          "pearson_r": 0.9107,
+          "sign_agreement": 0.8814,
+          "n_concepts": 59
+        },
+        "HYP": {
+          "pearson_r": null,
+          "sign_agreement": null,
+          "n_concepts": 0
+        }
+      }
+    }
+  },
+  "collinearity": {
+    "concept_names": [
+      "P_present",
+      "Q_present",
+      "R_present",
+      "S_present",
+      "T_present",
+      "U_present",
+      "P_dur",
+      "Q_dur",
+      "R_dur",
+      "S_dur",
+      "T_dur",
+      "U_dur",
+      "PR_dur",
+      "QRS_dur",
+      "ST_dur",
+      "QT_dur",
+      "QTc_Bazett",
+      "QTc_Fridericia",
+      "P_amp_II",
+      "Q_amp_II",
+      "R_amp_II",
+      "S_amp_II",
+      "T_amp_II",
+      "U_amp_V2V3",
+      "R_amp_V5",
+      "S_amp_V1",
+      "Sokolow_Lyon",
+      "Cornell_voltage",
+      "T_amp_V2",
+      "T_amp_V5",
+      "QRS_axis_deg",
+      "T_axis_deg",
+      "QRS_T_angle_deg",
+      "ST_dev_ant",
+      "T_symmetry",
+      "HR_bpm",
+      "RR_std_ms",
+      "RMSSD_ms",
+      "ST_dev_inf",
+      "ST_dev_lat",
+      "ST_dev_max_abs",
+      "T_amp_inf",
+      "T_amp_lat",
+      "T_inv_count",
+      "Q_amp_inf",
+      "Q_amp_ant",
+      "Q_amp_lat",
+      "Q_R_ratio_inf",
+      "Q_R_ratio_ant",
+      "Q_R_ratio_lat",
+      "R_amp_V1",
+      "R_S_ratio_V1",
+      "S_amp_V6",
+      "R_amp_aVL",
+      "QRS_net_V1",
+      "QRS_net_V6",
+      "P_term_V1",
+      "RR_cv",
+      "pNN50",
+      "QRS_rms_limb"
+    ],
+    "matrix": [
+      [
+        1.0,
+        0.038,
+        0.0,
+        0.0477,
+        0.022,
+        -0.099,
+        -0.0436,
+        -0.0964,
+        -0.049,
+        -0.0855,
+        -0.0767,
+        -0.0933,
+        0.0087,
+        -0.0601,
+        0.0058,
+        -0.0842,
+        -0.004,
+        -0.0333,
+        0.0693,
+        -0.0597,
+        0.018,
+        -0.0187,
+        0.0038,
+        -0.0121,
+        -0.0122,
+        0.0227,
+        -0.0223,
+        -0.0323,
+        0.0171,
+        0.0069,
+        0.0109,
+        -0.0237,
+        0.0127,
+        -0.0022,
+        0.0363,
+        0.1727,
+        -0.0662,
+        -0.0668,
+        -0.0622,
+        0.0047,
+        -0.0224,
+        0.0012,
+        0.0032,
+        -0.0406,
+        -0.0349,
+        -0.0378,
+        -0.028,
+        0.0148,
+        -0.0087,
+        0.0268,
+        0.0212,
+        0.0244,
+        -0.0093,
+        -0.0349,
+        0.0247,
+        0.0028,
+        -0.0327,
+        -0.0457,
+        -0.0575,
+        -0.005
+      ],
+      [
+        0.038,
+        1.0,
+        0.0,
+        0.1071,
+        0.0842,
+        -0.0793,
+        0.1106,
+        -0.1526,
+        -0.1392,
+        -0.1086,
+        0.1014,
+        0.0573,
+        0.0737,
+        -0.1935,
+        0.0671,
+        -0.0099,
+        -0.0683,
+        -0.0492,
+        0.2252,
+        -0.4489,
+        0.1898,
+        0.1393,
+        0.2156,
+        -0.1744,
+        0.06,
+        0.0414,
+        -0.0187,
+        -0.1842,
+        0.1052,
+        0.2037,
+        0.1645,
+        0.0447,
+        -0.1761,
+        -0.0145,
+        -0.0272,
+        -0.0487,
+        -0.2647,
+        -0.2771,
+        -0.1124,
+        0.1051,
+        -0.0912,
+        0.1661,
+        0.2046,
+        -0.1526,
+        -0.3675,
+        -0.0399,
+        -0.3039,
+        0.1197,
+        -0.1787,
+        0.1625,
+        0.1554,
+        0.1601,
+        -0.0884,
+        -0.1387,
+        0.0806,
+        0.0526,
+        -0.0966,
+        -0.2715,
+        -0.2783,
+        0.0597
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0477,
+        0.1071,
+        0.0,
+        1.0,
+        0.2523,
+        -0.0017,
+        0.0089,
+        -0.0152,
+        -0.1902,
+        0.0577,
+        -0.0267,
+        -0.0903,
+        -0.124,
+        0.0619,
+        0.0339,
+        0.0095,
+        0.114,
+        0.0776,
+        0.0788,
+        0.0216,
+        -0.0981,
+        -0.4874,
+        -0.0565,
+        0.0473,
+        -0.0271,
+        0.0344,
+        -0.0452,
+        0.1149,
+        -0.0359,
+        -0.0773,
+        -0.2219,
+        0.0016,
+        0.1581,
+        -0.0626,
+        0.0048,
+        0.1227,
+        -0.1687,
+        -0.1654,
+        -0.1383,
+        -0.1599,
+        -0.0208,
+        -0.0263,
+        -0.086,
+        0.0619,
+        0.0403,
+        -0.0532,
+        0.0317,
+        0.0401,
+        0.0803,
+        -0.041,
+        0.0149,
+        0.0221,
+        -0.2147,
+        0.0842,
+        0.0338,
+        -0.0884,
+        -0.0817,
+        -0.154,
+        -0.1489,
+        -0.0003
+      ],
+      [
+        0.022,
+        0.0842,
+        0.0,
+        0.2523,
+        1.0,
+        0.0057,
+        0.0209,
+        -0.0094,
+        0.0227,
+        0.0032,
+        0.0324,
+        0.0565,
+        -0.0098,
+        0.0163,
+        0.054,
+        0.0568,
+        0.0405,
+        0.0483,
+        0.0113,
+        0.0239,
+        -0.0074,
+        0.0207,
+        0.1162,
+        -0.0158,
+        0.014,
+        0.021,
+        -0.0105,
+        -0.0208,
+        0.0645,
+        0.1045,
+        -0.0061,
+        0.0528,
+        -0.0416,
+        0.0696,
+        0.0359,
+        -0.0389,
+        -0.1583,
+        -0.1515,
+        0.0724,
+        0.0963,
+        0.024,
+        0.0989,
+        0.0762,
+        -0.0623,
+        0.0471,
+        0.0542,
+        0.0254,
+        -0.0303,
+        -0.0225,
+        0.0046,
+        -0.008,
+        0.0075,
+        0.045,
+        -0.0103,
+        0.0217,
+        0.0159,
+        -0.0098,
+        -0.169,
+        -0.1247,
+        -0.031
+      ],
+      [
+        -0.099,
+        -0.0793,
+        0.0,
+        -0.0017,
+        0.0057,
+        1.0,
+        -0.0462,
+        0.1111,
+        0.0216,
+        0.0699,
+        -0.0286,
+        0.2409,
+        -0.0337,
+        0.0856,
+        -0.0299,
+        0.0517,
+        -0.1845,
+        -0.0938,
+        -0.0529,
+        0.0234,
+        0.0953,
+        -0.0339,
+        -0.126,
+        0.1533,
+        0.1227,
+        -0.1165,
+        0.1677,
+        0.0508,
+        -0.0452,
+        -0.1207,
+        0.0683,
+        -0.0684,
+        0.0141,
+        0.0819,
+        -0.1067,
+        -0.3332,
+        0.1146,
+        0.1416,
+        -0.0605,
+        -0.0598,
+        0.1749,
+        -0.1227,
+        -0.0878,
+        0.1651,
+        0.0163,
+        -0.0328,
+        0.0382,
+        -0.0673,
+        0.0359,
+        -0.0121,
+        0.0348,
+        -0.0242,
+        0.0397,
+        -0.039,
+        -0.0916,
+        0.1147,
+        -0.0486,
+        0.0609,
+        0.1421,
+        0.0481
+      ],
+      [
+        -0.0436,
+        0.1106,
+        0.0,
+        0.0089,
+        0.0209,
+        -0.0462,
+        1.0,
+        0.2398,
+        0.0017,
+        0.2061,
+        0.4923,
+        0.2722,
+        0.1426,
+        0.1991,
+        -0.067,
+        0.3676,
+        0.204,
+        0.285,
+        0.2015,
+        0.058,
+        0.1114,
+        0.052,
+        0.1347,
+        -0.1255,
+        0.1218,
+        -0.0255,
+        0.0973,
+        -0.0248,
+        0.1797,
+        0.1741,
+        0.0633,
+        0.0047,
+        -0.0852,
+        0.205,
+        -0.143,
+        -0.3456,
+        -0.0204,
+        -0.0197,
+        0.0311,
+        0.1731,
+        0.1003,
+        0.0977,
+        0.161,
+        -0.0519,
+        0.0961,
+        0.1637,
+        0.0981,
+        -0.0947,
+        -0.1183,
+        -0.1563,
+        0.0925,
+        0.0813,
+        0.0102,
+        0.002,
+        0.0039,
+        0.1312,
+        -0.1525,
+        -0.0724,
+        -0.027,
+        -0.0271
+      ],
+      [
+        -0.0964,
+        -0.1526,
+        0.0,
+        -0.0152,
+        -0.0094,
+        0.1111,
+        0.2398,
+        1.0,
+        0.3197,
+        0.2488,
+        0.2049,
+        0.1811,
+        -0.3225,
+        0.6424,
+        -0.0281,
+        0.4303,
+        0.3294,
+        0.3965,
+        -0.1095,
+        0.2383,
+        -0.0281,
+        -0.0472,
+        -0.0334,
+        0.0582,
+        0.0552,
+        -0.0626,
+        0.0888,
+        0.1092,
+        0.0531,
+        -0.0379,
+        -0.0575,
+        0.0286,
+        0.0318,
+        0.1346,
+        -0.0643,
+        -0.2836,
+        0.0975,
+        0.1163,
+        0.1143,
+        0.0092,
+        0.1368,
+        -0.0085,
+        -0.0291,
+        0.0672,
+        0.3353,
+        0.1105,
+        0.3675,
+        -0.1563,
+        0.1146,
+        -0.3124,
+        -0.001,
+        -0.0257,
+        0.0487,
+        0.1336,
+        -0.0534,
+        0.061,
+        -0.0093,
+        0.0544,
+        0.1156,
+        -0.1481
+      ],
+      [
+        -0.049,
+        -0.1392,
+        0.0,
+        -0.1902,
+        0.0227,
+        0.0216,
+        0.0017,
+        0.3197,
+        1.0,
+        0.1687,
+        0.0399,
+        0.0246,
+        -0.245,
+        0.5719,
+        -0.0285,
+        0.3089,
+        0.3303,
+        0.3424,
+        -0.1561,
+        0.2635,
+        0.1608,
+        0.2783,
+        -0.1005,
+        -0.0061,
+        0.1347,
+        -0.1738,
+        0.2173,
+        0.0284,
+        0.01,
+        -0.0738,
+        0.171,
+        -0.0045,
+        -0.0276,
+        0.0756,
+        -0.0222,
+        -0.0875,
+        0.0059,
+        0.0196,
+        -0.0873,
+        -0.0789,
+        0.1162,
+        -0.0912,
+        -0.079,
+        0.0494,
+        0.33,
+        0.0815,
+        0.3032,
+        -0.2342,
+        0.1022,
+        -0.2775,
+        -0.0805,
+        -0.1579,
+        0.2654,
+        0.0785,
+        -0.1909,
+        0.2162,
+        0.0471,
+        -0.0074,
+        0.0106,
+        -0.0332
+      ],
+      [
+        -0.0855,
+        -0.1086,
+        0.0,
+        0.0577,
+        0.0032,
+        0.0699,
+        0.2061,
+        0.2488,
+        0.1687,
+        1.0,
+        0.2234,
+        0.1869,
+        -0.0003,
+        0.4247,
+        -0.117,
+        0.2735,
+        0.1067,
+        0.1856,
+        -0.0974,
+        0.1838,
+        -0.1758,
+        -0.3054,
+        0.0769,
+        -0.0216,
+        -0.0735,
+        0.1097,
+        -0.0892,
+        0.0928,
+        0.0712,
+        0.0587,
+        -0.2448,
+        -0.019,
+        0.1123,
+        0.129,
+        -0.0675,
+        -0.3152,
+        0.0845,
+        0.103,
+        0.2874,
+        0.1434,
+        0.1205,
+        0.0743,
+        0.0621,
+        0.0695,
+        0.203,
+        0.157,
+        0.17,
+        -0.0446,
+        -0.0182,
+        -0.0865,
+        0.042,
+        0.0856,
+        -0.1627,
+        0.1272,
+        0.1123,
+        -0.1249,
+        0.0563,
+        0.0355,
+        0.0958,
+        -0.0689
+      ],
+      [
+        -0.0767,
+        0.1014,
+        0.0,
+        -0.0267,
+        0.0324,
+        -0.0286,
+        0.4923,
+        0.2049,
+        0.0399,
+        0.2234,
+        1.0,
+        0.255,
+        0.0297,
+        0.2178,
+        -0.1146,
+        0.5485,
+        0.3681,
+        0.4654,
+        -0.0267,
+        0.1459,
+        0.1579,
+        0.0798,
+        0.4054,
+        -0.266,
+        0.1108,
+        0.0115,
+        0.0636,
+        -0.1001,
+        0.3013,
+        0.4026,
+        0.1105,
+        0.1353,
+        -0.1561,
+        0.2479,
+        -0.1034,
+        -0.3866,
+        -0.034,
+        -0.0217,
+        0.1978,
+        0.2817,
+        0.1196,
+        0.3424,
+        0.3549,
+        -0.1457,
+        0.1512,
+        0.1897,
+        0.0803,
+        -0.1777,
+        -0.1636,
+        -0.0946,
+        0.1262,
+        0.1199,
+        0.0046,
+        -0.0774,
+        0.0488,
+        0.1131,
+        0.048,
+        -0.092,
+        -0.0184,
+        -0.053
+      ],
+      [
+        -0.0933,
+        0.0573,
+        0.0,
+        -0.0903,
+        0.0565,
+        0.2409,
+        0.2722,
+        0.1811,
+        0.0246,
+        0.1869,
+        0.255,
+        1.0,
+        -0.0318,
+        0.182,
+        0.0934,
+        0.3244,
+        -0.0537,
+        0.1019,
+        0.0253,
+        0.1239,
+        0.1746,
+        0.1301,
+        0.2416,
+        0.0714,
+        0.1331,
+        -0.0335,
+        0.0908,
+        -0.0844,
+        0.2672,
+        0.259,
+        0.1364,
+        -0.0511,
+        -0.2167,
+        0.284,
+        -0.1433,
+        -0.6103,
+        0.0959,
+        0.0893,
+        0.174,
+        0.276,
+        0.102,
+        0.1623,
+        0.2721,
+        -0.1518,
+        0.1315,
+        0.2096,
+        0.0722,
+        -0.1605,
+        -0.1627,
+        -0.1015,
+        0.0935,
+        0.0789,
+        0.1017,
+        -0.0303,
+        0.0001,
+        0.1679,
+        0.0565,
+        0.0075,
+        0.0543,
+        -0.0135
+      ],
+      [
+        0.0087,
+        0.0737,
+        0.0,
+        -0.124,
+        -0.0098,
+        -0.0337,
+        0.1426,
+        -0.3225,
+        -0.245,
+        -0.0003,
+        0.0297,
+        -0.0318,
+        1.0,
+        -0.4336,
+        -0.0063,
+        -0.1817,
+        -0.2895,
+        -0.2621,
+        -0.0502,
+        -0.2819,
+        -0.0225,
+        0.0947,
+        -0.015,
+        0.0171,
+        -0.0197,
+        0.0688,
+        -0.0577,
+        -0.0469,
+        -0.0514,
+        -0.0051,
+        0.0406,
+        0.0115,
+        0.0069,
+        -0.0392,
+        -0.0349,
+        -0.0625,
+        0.0863,
+        0.0865,
+        0.0563,
+        -0.0087,
+        -0.0226,
+        0.0051,
+        -0.0287,
+        0.0133,
+        -0.4116,
+        -0.0734,
+        -0.33,
+        0.2037,
+        -0.1912,
+        0.2343,
+        0.0689,
+        0.0843,
+        -0.083,
+        -0.0295,
+        0.0813,
+        -0.0467,
+        0.0454,
+        0.0747,
+        0.0693,
+        0.1816
+      ],
+      [
+        -0.0601,
+        -0.1935,
+        0.0,
+        0.0619,
+        0.0163,
+        0.0856,
+        0.1991,
+        0.6424,
+        0.5719,
+        0.4247,
+        0.2178,
+        0.182,
+        -0.4336,
+        1.0,
+        -0.0706,
+        0.5629,
+        0.4939,
+        0.5571,
+        -0.118,
+        0.4451,
+        -0.0151,
+        -0.1175,
+        -0.0103,
+        0.0059,
+        0.0785,
+        -0.0928,
+        0.134,
+        0.142,
+        0.0898,
+        -0.0217,
+        -0.1121,
+        0.0275,
+        0.0613,
+        0.1931,
+        -0.034,
+        -0.289,
+        0.0284,
+        0.0434,
+        0.1393,
+        0.0262,
+        0.1582,
+        0.0061,
+        -0.0157,
+        0.0567,
+        0.5613,
+        0.1655,
+        0.5183,
+        -0.2615,
+        0.1735,
+        -0.4128,
+        -0.0623,
+        -0.0969,
+        0.0671,
+        0.1849,
+        -0.1022,
+        0.0901,
+        0.0109,
+        -0.0154,
+        0.0326,
+        -0.2145
+      ],
+      [
+        0.0058,
+        0.0671,
+        0.0,
+        0.0339,
+        0.054,
+        -0.0299,
+        -0.067,
+        -0.0281,
+        -0.0285,
+        -0.117,
+        -0.1146,
+        0.0934,
+        -0.0063,
+        -0.0706,
+        1.0,
+        0.3715,
+        0.2445,
+        0.3109,
+        0.0468,
+        0.0041,
+        -0.0337,
+        0.0518,
+        0.1136,
+        -0.16,
+        -0.0633,
+        0.0234,
+        -0.0651,
+        -0.0276,
+        0.0521,
+        0.0882,
+        -0.0241,
+        0.0488,
+        -0.1001,
+        -0.0464,
+        0.2853,
+        -0.2455,
+        0.0089,
+        0.0106,
+        -0.0545,
+        -0.0076,
+        -0.1595,
+        0.0794,
+        0.102,
+        -0.1361,
+        0.0212,
+        0.0864,
+        -0.0285,
+        0.0256,
+        -0.0179,
+        0.0164,
+        -0.0057,
+        0.0048,
+        0.0114,
+        0.0254,
+        0.0147,
+        -0.0255,
+        0.0343,
+        -0.032,
+        -0.0226,
+        -0.0594
+      ],
+      [
+        -0.0842,
+        -0.0099,
+        0.0,
+        0.0095,
+        0.0568,
+        0.0517,
+        0.3676,
+        0.4303,
+        0.3089,
+        0.2735,
+        0.5485,
+        0.3244,
+        -0.1817,
+        0.5629,
+        0.3715,
+        1.0,
+        0.7505,
+        0.9014,
+        -0.0812,
+        0.3572,
+        0.0351,
+        0.0386,
+        0.2581,
+        -0.2278,
+        0.0816,
+        -0.0118,
+        0.0638,
+        0.0009,
+        0.2203,
+        0.234,
+        -0.0368,
+        0.1159,
+        -0.1174,
+        0.1791,
+        0.0608,
+        -0.5665,
+        0.0434,
+        0.059,
+        0.16,
+        0.1395,
+        0.0446,
+        0.225,
+        0.2169,
+        -0.1361,
+        0.3915,
+        0.2661,
+        0.3317,
+        -0.1975,
+        -0.0203,
+        -0.2962,
+        0.0285,
+        0.0238,
+        0.0677,
+        0.1126,
+        -0.0045,
+        0.0918,
+        0.062,
+        -0.0436,
+        0.0276,
+        -0.1725
+      ],
+      [
+        -0.004,
+        -0.0683,
+        0.0,
+        0.114,
+        0.0405,
+        -0.1845,
+        0.204,
+        0.3294,
+        0.3303,
+        0.1067,
+        0.3681,
+        -0.0537,
+        -0.2895,
+        0.4939,
+        0.2445,
+        0.7505,
+        1.0,
+        0.9583,
+        -0.0743,
+        0.3045,
+        -0.0787,
+        -0.0869,
+        0.0701,
+        -0.1351,
+        -0.022,
+        -0.0245,
+        0.0145,
+        0.0908,
+        0.0686,
+        0.0536,
+        -0.1332,
+        0.1413,
+        0.0481,
+        0.0229,
+        0.132,
+        0.0446,
+        -0.0627,
+        -0.0513,
+        -0.0093,
+        -0.0426,
+        -0.0006,
+        0.0983,
+        0.0027,
+        -0.0779,
+        0.3553,
+        0.0707,
+        0.3368,
+        -0.1089,
+        0.1628,
+        -0.2821,
+        -0.0763,
+        -0.082,
+        0.0277,
+        0.1493,
+        -0.0477,
+        -0.0188,
+        0.0172,
+        -0.0604,
+        -0.047,
+        -0.1772
+      ],
+      [
+        -0.0333,
+        -0.0492,
+        0.0,
+        0.0776,
+        0.0483,
+        -0.0938,
+        0.285,
+        0.3965,
+        0.3424,
+        0.1856,
+        0.4654,
+        0.1019,
+        -0.2621,
+        0.5571,
+        0.3109,
+        0.9014,
+        0.9583,
+        1.0,
+        -0.0826,
+        0.3445,
+        -0.036,
+        -0.0399,
+        0.1478,
+        -0.1768,
+        0.0188,
+        -0.0211,
+        0.0358,
+        0.0585,
+        0.134,
+        0.1272,
+        -0.1012,
+        0.1351,
+        -0.0185,
+        0.0874,
+        0.1079,
+        -0.2074,
+        -0.0204,
+        -0.0065,
+        0.0588,
+        0.0269,
+        0.0157,
+        0.153,
+        0.0888,
+        -0.1057,
+        0.393,
+        0.1557,
+        0.357,
+        -0.1526,
+        0.0985,
+        -0.3054,
+        -0.0375,
+        -0.0433,
+        0.0473,
+        0.1433,
+        -0.0333,
+        0.0255,
+        0.0374,
+        -0.0559,
+        -0.0176,
+        -0.1869
+      ],
+      [
+        0.0693,
+        0.2252,
+        0.0,
+        0.0788,
+        0.0113,
+        -0.0529,
+        0.2015,
+        -0.1095,
+        -0.1561,
+        -0.0974,
+        -0.0267,
+        0.0253,
+        -0.0502,
+        -0.118,
+        0.0468,
+        -0.0812,
+        -0.0743,
+        -0.0826,
+        1.0,
+        -0.2882,
+        0.2067,
+        -0.0652,
+        0.183,
+        -0.0721,
+        0.0921,
+        -0.0944,
+        0.1056,
+        -0.0231,
+        0.1051,
+        0.1263,
+        0.0912,
+        0.0602,
+        -0.0616,
+        0.0982,
+        -0.0282,
+        0.0353,
+        -0.1219,
+        -0.1329,
+        -0.2179,
+        0.105,
+        0.074,
+        0.1513,
+        0.1287,
+        -0.0559,
+        -0.122,
+        -0.0641,
+        -0.1205,
+        -0.0205,
+        -0.0443,
+        0.0385,
+        0.0993,
+        0.0461,
+        -0.0419,
+        -0.0703,
+        -0.0665,
+        0.1066,
+        -0.3987,
+        -0.1148,
+        -0.1476,
+        0.1536
+      ],
+      [
+        -0.0597,
+        -0.4489,
+        0.0,
+        0.0216,
+        0.0239,
+        0.0234,
+        0.058,
+        0.2383,
+        0.2635,
+        0.1838,
+        0.1459,
+        0.1239,
+        -0.2819,
+        0.4451,
+        0.0041,
+        0.3572,
+        0.3045,
+        0.3445,
+        -0.2882,
+        1.0,
+        -0.1912,
+        -0.0586,
+        -0.0374,
+        -0.0077,
+        -0.0275,
+        -0.008,
+        -0.0002,
+        0.1316,
+        0.0586,
+        -0.0164,
+        -0.1769,
+        -0.0303,
+        0.0254,
+        0.0743,
+        0.051,
+        -0.1983,
+        0.1253,
+        0.1333,
+        0.2723,
+        0.0287,
+        0.0015,
+        -0.0534,
+        -0.0111,
+        0.0165,
+        0.6948,
+        0.2876,
+        0.5888,
+        -0.2586,
+        0.1679,
+        -0.3843,
+        -0.2227,
+        -0.1975,
+        0.1857,
+        0.189,
+        -0.0705,
+        -0.0172,
+        0.1573,
+        0.0946,
+        0.1314,
+        -0.2581
+      ],
+      [
+        0.018,
+        0.1898,
+        0.0,
+        -0.0981,
+        -0.0074,
+        0.0953,
+        0.1114,
+        -0.0281,
+        0.1608,
+        -0.1758,
+        0.1579,
+        0.1746,
+        -0.0225,
+        -0.0151,
+        -0.0337,
+        0.0351,
+        -0.0787,
+        -0.036,
+        0.2067,
+        -0.1912,
+        1.0,
+        0.3124,
+        0.2926,
+        -0.1152,
+        0.5709,
+        -0.316,
+        0.5492,
+        -0.323,
+        0.2249,
+        0.2722,
+        0.7529,
+        0.045,
+        -0.3861,
+        0.2477,
+        -0.2206,
+        -0.1519,
+        -0.0732,
+        -0.0849,
+        -0.2006,
+        0.196,
+        0.1694,
+        0.2285,
+        0.2658,
+        -0.1212,
+        -0.0077,
+        -0.0069,
+        -0.1947,
+        -0.5197,
+        -0.2419,
+        0.0146,
+        0.248,
+        0.0645,
+        0.1575,
+        -0.3946,
+        -0.2279,
+        0.6409,
+        0.0169,
+        -0.0927,
+        -0.0796,
+        0.4069
+      ],
+      [
+        -0.0187,
+        0.1393,
+        0.0,
+        -0.4874,
+        0.0207,
+        -0.0339,
+        0.052,
+        -0.0472,
+        0.2783,
+        -0.3054,
+        0.0798,
+        0.1301,
+        0.0947,
+        -0.1175,
+        0.0518,
+        0.0386,
+        -0.0869,
+        -0.0399,
+        -0.0652,
+        -0.0586,
+        0.3124,
+        1.0,
+        0.1478,
+        -0.1499,
+        0.1526,
+        -0.0803,
+        0.125,
+        -0.3238,
+        0.0976,
+        0.2013,
+        0.5208,
+        -0.0234,
+        -0.4346,
+        0.0876,
+        -0.0151,
+        -0.1557,
+        -0.0151,
+        -0.0234,
+        0.0029,
+        0.2137,
+        -0.0788,
+        0.0596,
+        0.2287,
+        -0.1801,
+        -0.1087,
+        0.0908,
+        -0.077,
+        -0.088,
+        -0.1547,
+        0.0131,
+        0.0167,
+        -0.0152,
+        0.4651,
+        -0.2193,
+        -0.0666,
+        0.2906,
+        0.118,
+        -0.0369,
+        -0.0342,
+        -0.0944
+      ],
+      [
+        0.0038,
+        0.2156,
+        0.0,
+        -0.0565,
+        0.1162,
+        -0.126,
+        0.1347,
+        -0.0334,
+        -0.1005,
+        0.0769,
+        0.4054,
+        0.2416,
+        -0.015,
+        -0.0103,
+        0.1136,
+        0.2581,
+        0.0701,
+        0.1478,
+        0.183,
+        -0.0374,
+        0.2926,
+        0.1478,
+        1.0,
+        -0.4311,
+        0.1503,
+        0.0579,
+        0.0384,
+        -0.2625,
+        0.5282,
+        0.8594,
+        0.2494,
+        0.3031,
+        -0.3783,
+        0.3291,
+        -0.0686,
+        -0.2723,
+        -0.0796,
+        -0.0916,
+        0.35,
+        0.5877,
+        0.0891,
+        0.8628,
+        0.8029,
+        -0.4089,
+        0.0482,
+        0.1993,
+        -0.1062,
+        -0.2343,
+        -0.2517,
+        0.087,
+        0.173,
+        0.1825,
+        -0.0147,
+        -0.2355,
+        0.1026,
+        0.1392,
+        0.0955,
+        -0.1201,
+        -0.0857,
+        0.0193
+      ],
+      [
+        -0.0121,
+        -0.1744,
+        0.0,
+        0.0473,
+        -0.0158,
+        0.1533,
+        -0.1255,
+        0.0582,
+        -0.0061,
+        -0.0216,
+        -0.266,
+        0.0714,
+        0.0171,
+        0.0059,
+        -0.16,
+        -0.2278,
+        -0.1351,
+        -0.1768,
+        -0.0721,
+        -0.0077,
+        -0.1152,
+        -0.1499,
+        -0.4311,
+        1.0,
+        0.0282,
+        -0.1246,
+        0.1131,
+        0.197,
+        -0.1714,
+        -0.3867,
+        -0.1114,
+        -0.0864,
+        0.2219,
+        -0.0692,
+        -0.0786,
+        0.1551,
+        0.0906,
+        0.1066,
+        -0.1454,
+        -0.2997,
+        0.1003,
+        -0.3337,
+        -0.3866,
+        0.2106,
+        -0.0325,
+        -0.2112,
+        0.071,
+        0.0884,
+        0.2044,
+        -0.0548,
+        -0.1049,
+        -0.1573,
+        0.0134,
+        0.1047,
+        -0.1423,
+        0.0068,
+        -0.096,
+        0.1123,
+        0.1352,
+        0.0628
+      ],
+      [
+        -0.0122,
+        0.06,
+        0.0,
+        -0.0271,
+        0.014,
+        0.1227,
+        0.1218,
+        0.0552,
+        0.1347,
+        -0.0735,
+        0.1108,
+        0.1331,
+        -0.0197,
+        0.0785,
+        -0.0633,
+        0.0816,
+        -0.022,
+        0.0188,
+        0.0921,
+        -0.0275,
+        0.5709,
+        0.1526,
+        0.1503,
+        0.0282,
+        1.0,
+        -0.2327,
+        0.7915,
+        -0.0214,
+        0.2143,
+        0.2432,
+        0.343,
+        0.0158,
+        -0.2009,
+        0.2402,
+        -0.1354,
+        -0.1669,
+        0.0145,
+        0.0134,
+        -0.0912,
+        0.0384,
+        0.2531,
+        0.1197,
+        0.1973,
+        -0.0776,
+        0.0701,
+        0.0137,
+        -0.0399,
+        -0.2897,
+        -0.214,
+        -0.2614,
+        0.1713,
+        0.0411,
+        0.0321,
+        -0.0804,
+        -0.1713,
+        0.8564,
+        -0.0508,
+        -0.0076,
+        0.0041,
+        0.2836
+      ],
+      [
+        0.0227,
+        0.0414,
+        0.0,
+        0.0344,
+        0.021,
+        -0.1165,
+        -0.0255,
+        -0.0626,
+        -0.1738,
+        0.1097,
+        0.0115,
+        -0.0335,
+        0.0688,
+        -0.0928,
+        0.0234,
+        -0.0118,
+        -0.0245,
+        -0.0211,
+        -0.0944,
+        -0.008,
+        -0.316,
+        -0.0803,
+        0.0579,
+        -0.1246,
+        -0.2327,
+        1.0,
+        -0.7208,
+        -0.3122,
+        -0.2235,
+        0.0913,
+        -0.0759,
+        -0.1211,
+        -0.0146,
+        -0.3359,
+        0.0944,
+        -0.0074,
+        0.0381,
+        0.0233,
+        0.0756,
+        0.1828,
+        -0.3365,
+        -0.0199,
+        0.1447,
+        -0.0026,
+        -0.0336,
+        0.1499,
+        -0.0729,
+        0.0769,
+        -0.1874,
+        0.2146,
+        0.044,
+        0.492,
+        -0.2826,
+        -0.1792,
+        0.9498,
+        -0.3789,
+        0.2325,
+        0.0348,
+        0.0191,
+        -0.3947
+      ],
+      [
+        -0.0223,
+        -0.0187,
+        0.0,
+        -0.0452,
+        -0.0105,
+        0.1677,
+        0.0973,
+        0.0888,
+        0.2173,
+        -0.0892,
+        0.0636,
+        0.0908,
+        -0.0577,
+        0.134,
+        -0.0651,
+        0.0638,
+        0.0145,
+        0.0358,
+        0.1056,
+        -0.0002,
+        0.5492,
+        0.125,
+        0.0384,
+        0.1131,
+        0.7915,
+        -0.7208,
+        1.0,
+        0.1927,
+        0.2618,
+        0.0903,
+        0.2715,
+        0.0794,
+        -0.0949,
+        0.369,
+        -0.1441,
+        -0.0937,
+        -0.0052,
+        0.0052,
+        -0.1118,
+        -0.1013,
+        0.4033,
+        0.0709,
+        0.0278,
+        -0.0185,
+        0.0739,
+        -0.1162,
+        0.0327,
+        -0.2337,
+        0.0015,
+        -0.3084,
+        0.0715,
+        -0.2667,
+        0.1727,
+        0.0577,
+        -0.6542,
+        0.8179,
+        -0.1714,
+        -0.0152,
+        0.0052,
+        0.425
+      ],
+      [
+        -0.0323,
+        -0.1842,
+        0.0,
+        0.1149,
+        -0.0208,
+        0.0508,
+        -0.0248,
+        0.1092,
+        0.0284,
+        0.0928,
+        -0.1001,
+        -0.0844,
+        -0.0469,
+        0.142,
+        -0.0276,
+        0.0009,
+        0.0908,
+        0.0585,
+        -0.0231,
+        0.1316,
+        -0.323,
+        -0.3238,
+        -0.2625,
+        0.197,
+        -0.0214,
+        -0.3122,
+        0.1927,
+        1.0,
+        -0.0111,
+        -0.2545,
+        -0.4207,
+        -0.0113,
+        0.3356,
+        0.1758,
+        0.0658,
+        0.1019,
+        0.0007,
+        0.0167,
+        0.0269,
+        -0.2762,
+        0.2543,
+        -0.191,
+        -0.2711,
+        0.2079,
+        0.0015,
+        -0.1517,
+        0.1568,
+        0.2432,
+        0.2422,
+        -0.2719,
+        -0.1402,
+        -0.2622,
+        -0.1705,
+        0.5532,
+        -0.3238,
+        -0.0404,
+        -0.2775,
+        0.0143,
+        0.0176,
+        0.2063
+      ],
+      [
+        0.0171,
+        0.1052,
+        0.0,
+        -0.0359,
+        0.0645,
+        -0.0452,
+        0.1797,
+        0.0531,
+        0.01,
+        0.0712,
+        0.3013,
+        0.2672,
+        -0.0514,
+        0.0898,
+        0.0521,
+        0.2203,
+        0.0686,
+        0.134,
+        0.1051,
+        0.0586,
+        0.2249,
+        0.0976,
+        0.5282,
+        -0.1714,
+        0.2143,
+        -0.2235,
+        0.2618,
+        -0.0111,
+        1.0,
+        0.577,
+        0.1378,
+        0.0844,
+        -0.2754,
+        0.6066,
+        0.0173,
+        -0.2271,
+        -0.0395,
+        -0.06,
+        0.2398,
+        0.3998,
+        0.3593,
+        0.4289,
+        0.5042,
+        -0.4368,
+        0.0886,
+        0.1242,
+        0.008,
+        -0.1557,
+        -0.1439,
+        -0.0931,
+        0.1035,
+        -0.0041,
+        0.0889,
+        -0.0079,
+        -0.1803,
+        0.215,
+        0.0004,
+        -0.069,
+        -0.064,
+        0.098
+      ],
+      [
+        0.0069,
+        0.2037,
+        0.0,
+        -0.0773,
+        0.1045,
+        -0.1207,
+        0.1741,
+        -0.0379,
+        -0.0738,
+        0.0587,
+        0.4026,
+        0.259,
+        -0.0051,
+        -0.0217,
+        0.0882,
+        0.234,
+        0.0536,
+        0.1272,
+        0.1263,
+        -0.0164,
+        0.2722,
+        0.2013,
+        0.8594,
+        -0.3867,
+        0.2432,
+        0.0913,
+        0.0903,
+        -0.2545,
+        0.577,
+        1.0,
+        0.2625,
+        0.0778,
+        -0.4366,
+        0.3516,
+        -0.0584,
+        -0.2604,
+        -0.0657,
+        -0.0832,
+        0.2615,
+        0.645,
+        0.1098,
+        0.6289,
+        0.9163,
+        -0.441,
+        0.047,
+        0.2172,
+        -0.1184,
+        -0.2088,
+        -0.2984,
+        0.078,
+        0.1854,
+        0.2146,
+        -0.0211,
+        -0.2421,
+        0.14,
+        0.2053,
+        0.0985,
+        -0.1034,
+        -0.0754,
+        -0.0363
+      ],
+      [
+        0.0109,
+        0.1645,
+        0.0,
+        -0.2219,
+        -0.0061,
+        0.0683,
+        0.0633,
+        -0.0575,
+        0.171,
+        -0.2448,
+        0.1105,
+        0.1364,
+        0.0406,
+        -0.1121,
+        -0.0241,
+        -0.0368,
+        -0.1332,
+        -0.1012,
+        0.0912,
+        -0.1769,
+        0.7529,
+        0.5208,
+        0.2494,
+        -0.1114,
+        0.343,
+        -0.0759,
+        0.2715,
+        -0.4207,
+        0.1378,
+        0.2625,
+        1.0,
+        0.0353,
+        -0.4141,
+        0.1903,
+        -0.1723,
+        -0.1077,
+        -0.0104,
+        -0.0262,
+        -0.2093,
+        0.2676,
+        0.1271,
+        0.1933,
+        0.2538,
+        -0.1279,
+        -0.0198,
+        -0.0112,
+        -0.2031,
+        -0.5529,
+        -0.198,
+        0.1907,
+        0.1632,
+        0.1043,
+        0.2066,
+        -0.653,
+        -0.0211,
+        0.4142,
+        0.1189,
+        -0.0235,
+        -0.0244,
+        0.0792
+      ],
+      [
+        -0.0237,
+        0.0447,
+        0.0,
+        0.0016,
+        0.0528,
+        -0.0684,
+        0.0047,
+        0.0286,
+        -0.0045,
+        -0.019,
+        0.1353,
+        -0.0511,
+        0.0115,
+        0.0275,
+        0.0488,
+        0.1159,
+        0.1413,
+        0.1351,
+        0.0602,
+        -0.0303,
+        0.045,
+        -0.0234,
+        0.3031,
+        -0.0864,
+        0.0158,
+        -0.1211,
+        0.0794,
+        -0.0113,
+        0.0844,
+        0.0778,
+        0.0353,
+        1.0,
+        0.1903,
+        0.1242,
+        0.0207,
+        0.0234,
+        -0.0178,
+        -0.0079,
+        0.2167,
+        -0.0307,
+        0.1165,
+        0.6142,
+        -0.1094,
+        -0.1838,
+        0.0401,
+        -0.0719,
+        0.0275,
+        -0.0821,
+        0.0803,
+        0.0355,
+        -0.0656,
+        -0.1116,
+        0.0366,
+        -0.103,
+        -0.1309,
+        0.0006,
+        -0.0279,
+        -0.0151,
+        -0.0032,
+        0.0256
+      ],
+      [
+        0.0127,
+        -0.1761,
+        0.0,
+        0.1581,
+        -0.0416,
+        0.0141,
+        -0.0852,
+        0.0318,
+        -0.0276,
+        0.1123,
+        -0.1561,
+        -0.2167,
+        0.0069,
+        0.0613,
+        -0.1001,
+        -0.1174,
+        0.0481,
+        -0.0185,
+        -0.0616,
+        0.0254,
+        -0.3861,
+        -0.4346,
+        -0.3783,
+        0.2219,
+        -0.2009,
+        -0.0146,
+        -0.0949,
+        0.3356,
+        -0.2754,
+        -0.4366,
+        -0.4141,
+        0.1903,
+        1.0,
+        -0.1421,
+        0.0178,
+        0.2256,
+        0.0282,
+        0.0479,
+        -0.0284,
+        -0.3885,
+        0.0833,
+        -0.1642,
+        -0.5073,
+        0.3184,
+        -0.0327,
+        -0.1897,
+        0.0953,
+        0.2378,
+        0.2495,
+        -0.0479,
+        -0.1434,
+        -0.1333,
+        -0.1759,
+        0.2614,
+        -0.0542,
+        -0.2451,
+        -0.1097,
+        0.0608,
+        0.057,
+        0.0718
+      ],
+      [
+        -0.0022,
+        -0.0145,
+        0.0,
+        -0.0626,
+        0.0696,
+        0.0819,
+        0.205,
+        0.1346,
+        0.0756,
+        0.129,
+        0.2479,
+        0.284,
+        -0.0392,
+        0.1931,
+        -0.0464,
+        0.1791,
+        0.0229,
+        0.0874,
+        0.0982,
+        0.0743,
+        0.2477,
+        0.0876,
+        0.3291,
+        -0.0692,
+        0.2402,
+        -0.3359,
+        0.369,
+        0.1758,
+        0.6066,
+        0.3516,
+        0.1903,
+        0.1242,
+        -0.1421,
+        1.0,
+        -0.0445,
+        -0.246,
+        -0.0084,
+        -0.0116,
+        0.2499,
+        0.3954,
+        0.6694,
+        0.3169,
+        0.2757,
+        -0.2335,
+        0.1021,
+        0.0837,
+        0.0929,
+        -0.2096,
+        -0.0273,
+        -0.1281,
+        0.0252,
+        -0.1276,
+        0.0822,
+        -0.097,
+        -0.3,
+        0.2761,
+        -0.1046,
+        -0.0418,
+        -0.0168,
+        0.0646
+      ],
+      [
+        0.0363,
+        -0.0272,
+        0.0,
+        0.0048,
+        0.0359,
+        -0.1067,
+        -0.143,
+        -0.0643,
+        -0.0222,
+        -0.0675,
+        -0.1034,
+        -0.1433,
+        -0.0349,
+        -0.034,
+        0.2853,
+        0.0608,
+        0.132,
+        0.1079,
+        -0.0282,
+        0.051,
+        -0.2206,
+        -0.0151,
+        -0.0686,
+        -0.0786,
+        -0.1354,
+        0.0944,
+        -0.1441,
+        0.0658,
+        0.0173,
+        -0.0584,
+        -0.1723,
+        0.0207,
+        0.0178,
+        -0.0445,
+        1.0,
+        0.0867,
+        -0.0584,
+        -0.0669,
+        0.1313,
+        0.036,
+        -0.1309,
+        -0.0673,
+        -0.0499,
+        -0.1161,
+        0.0398,
+        0.0428,
+        0.0225,
+        0.0977,
+        0.0191,
+        0.0029,
+        -0.0523,
+        -0.006,
+        -0.0318,
+        0.125,
+        0.0736,
+        -0.1494,
+        -0.0181,
+        -0.0475,
+        -0.0696,
+        -0.0913
+      ],
+      [
+        0.1727,
+        -0.0487,
+        0.0,
+        0.1227,
+        -0.0389,
+        -0.3332,
+        -0.3456,
+        -0.2836,
+        -0.0875,
+        -0.3152,
+        -0.3866,
+        -0.6103,
+        -0.0625,
+        -0.289,
+        -0.2455,
+        -0.5665,
+        0.0446,
+        -0.2074,
+        0.0353,
+        -0.1983,
+        -0.1519,
+        -0.1557,
+        -0.2723,
+        0.1551,
+        -0.1669,
+        -0.0074,
+        -0.0937,
+        0.1019,
+        -0.2271,
+        -0.2604,
+        -0.1077,
+        0.0234,
+        0.2256,
+        -0.246,
+        0.0867,
+        1.0,
+        -0.1582,
+        -0.1683,
+        -0.2489,
+        -0.2534,
+        -0.0743,
+        -0.1881,
+        -0.2966,
+        0.0886,
+        -0.1833,
+        -0.3331,
+        -0.133,
+        0.1738,
+        0.2206,
+        0.1426,
+        -0.1376,
+        -0.1322,
+        -0.0758,
+        -0.0103,
+        -0.0474,
+        -0.1743,
+        -0.0841,
+        -0.0154,
+        -0.0983,
+        0.0548
+      ],
+      [
+        -0.0662,
+        -0.2647,
+        0.0,
+        -0.1687,
+        -0.1583,
+        0.1146,
+        -0.0204,
+        0.0975,
+        0.0059,
+        0.0845,
+        -0.034,
+        0.0959,
+        0.0863,
+        0.0284,
+        0.0089,
+        0.0434,
+        -0.0627,
+        -0.0204,
+        -0.1219,
+        0.1253,
+        -0.0732,
+        -0.0151,
+        -0.0796,
+        0.0906,
+        0.0145,
+        0.0381,
+        -0.0052,
+        0.0007,
+        -0.0395,
+        -0.0657,
+        -0.0104,
+        -0.0178,
+        0.0282,
+        -0.0084,
+        -0.0584,
+        -0.1582,
+        1.0,
+        0.9681,
+        0.0601,
+        -0.0405,
+        0.0189,
+        -0.0524,
+        -0.0818,
+        0.0511,
+        0.093,
+        0.0562,
+        0.1193,
+        -0.0402,
+        0.0299,
+        -0.0217,
+        -0.0639,
+        -0.0417,
+        0.0417,
+        -0.0304,
+        0.0175,
+        -0.011,
+        0.1669,
+        0.9868,
+        0.8631,
+        -0.0572
+      ],
+      [
+        -0.0668,
+        -0.2771,
+        0.0,
+        -0.1654,
+        -0.1515,
+        0.1416,
+        -0.0197,
+        0.1163,
+        0.0196,
+        0.103,
+        -0.0217,
+        0.0893,
+        0.0865,
+        0.0434,
+        0.0106,
+        0.059,
+        -0.0513,
+        -0.0065,
+        -0.1329,
+        0.1333,
+        -0.0849,
+        -0.0234,
+        -0.0916,
+        0.1066,
+        0.0134,
+        0.0233,
+        0.0052,
+        0.0167,
+        -0.06,
+        -0.0832,
+        -0.0262,
+        -0.0079,
+        0.0479,
+        -0.0116,
+        -0.0669,
+        -0.1683,
+        0.9681,
+        1.0,
+        0.055,
+        -0.0681,
+        0.0346,
+        -0.0584,
+        -0.1024,
+        0.0842,
+        0.0973,
+        0.0454,
+        0.1284,
+        -0.0351,
+        0.046,
+        -0.032,
+        -0.0603,
+        -0.0474,
+        0.045,
+        -0.0191,
+        0.0041,
+        -0.0087,
+        0.1595,
+        0.9522,
+        0.8997,
+        -0.056
+      ],
+      [
+        -0.0622,
+        -0.1124,
+        0.0,
+        -0.1383,
+        0.0724,
+        -0.0605,
+        0.0311,
+        0.1143,
+        -0.0873,
+        0.2874,
+        0.1978,
+        0.174,
+        0.0563,
+        0.1393,
+        -0.0545,
+        0.16,
+        -0.0093,
+        0.0588,
+        -0.2179,
+        0.2723,
+        -0.2006,
+        0.0029,
+        0.35,
+        -0.1454,
+        -0.0912,
+        0.0756,
+        -0.1118,
+        0.0269,
+        0.2398,
+        0.2615,
+        -0.2093,
+        0.2167,
+        -0.0284,
+        0.2499,
+        0.1313,
+        -0.2489,
+        0.0601,
+        0.055,
+        1.0,
+        0.3108,
+        0.0374,
+        0.3763,
+        0.2421,
+        -0.1544,
+        0.1543,
+        0.1961,
+        0.1147,
+        0.0058,
+        -0.0651,
+        -0.0529,
+        -0.0138,
+        0.017,
+        -0.024,
+        0.1712,
+        0.0709,
+        -0.1281,
+        0.1267,
+        0.023,
+        0.0682,
+        -0.0415
+      ],
+      [
+        0.0047,
+        0.1051,
+        0.0,
+        -0.1599,
+        0.0963,
+        -0.0598,
+        0.1731,
+        0.0092,
+        -0.0789,
+        0.1434,
+        0.2817,
+        0.276,
+        -0.0087,
+        0.0262,
+        -0.0076,
+        0.1395,
+        -0.0426,
+        0.0269,
+        0.105,
+        0.0287,
+        0.196,
+        0.2137,
+        0.5877,
+        -0.2997,
+        0.0384,
+        0.1828,
+        -0.1013,
+        -0.2762,
+        0.3998,
+        0.645,
+        0.2676,
+        -0.0307,
+        -0.3885,
+        0.3954,
+        0.036,
+        -0.2534,
+        -0.0405,
+        -0.0681,
+        0.3108,
+        1.0,
+        0.1003,
+        0.3943,
+        0.6592,
+        -0.3173,
+        0.0776,
+        0.23,
+        -0.016,
+        -0.2211,
+        -0.2227,
+        0.0849,
+        0.0946,
+        0.1773,
+        0.0181,
+        -0.3037,
+        0.207,
+        0.0331,
+        0.1089,
+        -0.0763,
+        -0.0625,
+        -0.1636
+      ],
+      [
+        -0.0224,
+        -0.0912,
+        0.0,
+        -0.0208,
+        0.024,
+        0.1749,
+        0.1003,
+        0.1368,
+        0.1162,
+        0.1205,
+        0.1196,
+        0.102,
+        -0.0226,
+        0.1582,
+        -0.1595,
+        0.0446,
+        -0.0006,
+        0.0157,
+        0.074,
+        0.0015,
+        0.1694,
+        -0.0788,
+        0.0891,
+        0.1003,
+        0.2531,
+        -0.3365,
+        0.4033,
+        0.2543,
+        0.3593,
+        0.1098,
+        0.1271,
+        0.1165,
+        0.0833,
+        0.6694,
+        -0.1309,
+        -0.0743,
+        0.0189,
+        0.0346,
+        0.0374,
+        0.1003,
+        1.0,
+        0.1458,
+        0.0146,
+        0.071,
+        0.0412,
+        -0.0746,
+        0.0574,
+        -0.139,
+        0.0426,
+        -0.1057,
+        0.0808,
+        -0.0932,
+        -0.0093,
+        -0.0344,
+        -0.2932,
+        0.2421,
+        -0.15,
+        0.0105,
+        0.0477,
+        0.1645
+      ],
+      [
+        0.0012,
+        0.1661,
+        0.0,
+        -0.0263,
+        0.0989,
+        -0.1227,
+        0.0977,
+        -0.0085,
+        -0.0912,
+        0.0743,
+        0.3424,
+        0.1623,
+        0.0051,
+        0.0061,
+        0.0794,
+        0.225,
+        0.0983,
+        0.153,
+        0.1513,
+        -0.0534,
+        0.2285,
+        0.0596,
+        0.8628,
+        -0.3337,
+        0.1197,
+        -0.0199,
+        0.0709,
+        -0.191,
+        0.4289,
+        0.6289,
+        0.1933,
+        0.6142,
+        -0.1642,
+        0.3169,
+        -0.0673,
+        -0.1881,
+        -0.0524,
+        -0.0584,
+        0.3763,
+        0.3943,
+        0.1458,
+        1.0,
+        0.4736,
+        -0.3933,
+        0.0571,
+        0.1065,
+        -0.0719,
+        -0.2281,
+        -0.1358,
+        0.0978,
+        0.0942,
+        0.0728,
+        -0.015,
+        -0.2394,
+        0.0059,
+        0.0979,
+        0.0647,
+        -0.0814,
+        -0.0478,
+        0.0337
+      ],
+      [
+        0.0032,
+        0.2046,
+        0.0,
+        -0.086,
+        0.0762,
+        -0.0878,
+        0.161,
+        -0.0291,
+        -0.079,
+        0.0621,
+        0.3549,
+        0.2721,
+        -0.0287,
+        -0.0157,
+        0.102,
+        0.2169,
+        0.0027,
+        0.0888,
+        0.1287,
+        -0.0111,
+        0.2658,
+        0.2287,
+        0.8029,
+        -0.3866,
+        0.1973,
+        0.1447,
+        0.0278,
+        -0.2711,
+        0.5042,
+        0.9163,
+        0.2538,
+        -0.1094,
+        -0.5073,
+        0.2757,
+        -0.0499,
+        -0.2966,
+        -0.0818,
+        -0.1024,
+        0.2421,
+        0.6592,
+        0.0146,
+        0.4736,
+        1.0,
+        -0.3716,
+        0.0343,
+        0.2453,
+        -0.1102,
+        -0.1831,
+        -0.3155,
+        0.0515,
+        0.2056,
+        0.26,
+        -0.0247,
+        -0.1862,
+        0.197,
+        0.1875,
+        0.1067,
+        -0.1256,
+        -0.0978,
+        -0.0319
+      ],
+      [
+        -0.0406,
+        -0.1526,
+        0.0,
+        0.0619,
+        -0.0623,
+        0.1651,
+        -0.0519,
+        0.0672,
+        0.0494,
+        0.0695,
+        -0.1457,
+        -0.1518,
+        0.0133,
+        0.0567,
+        -0.1361,
+        -0.1361,
+        -0.0779,
+        -0.1057,
+        -0.0559,
+        0.0165,
+        -0.1212,
+        -0.1801,
+        -0.4089,
+        0.2106,
+        -0.0776,
+        -0.0026,
+        -0.0185,
+        0.2079,
+        -0.4368,
+        -0.441,
+        -0.1279,
+        -0.1838,
+        0.3184,
+        -0.2335,
+        -0.1161,
+        0.0886,
+        0.0511,
+        0.0842,
+        -0.1544,
+        -0.3173,
+        0.071,
+        -0.3933,
+        -0.3716,
+        1.0,
+        -0.0361,
+        -0.1619,
+        0.0322,
+        0.0898,
+        0.1475,
+        -0.0333,
+        -0.0172,
+        -0.0319,
+        -0.1006,
+        0.1783,
+        -0.0102,
+        -0.0547,
+        -0.0845,
+        0.0635,
+        0.0949,
+        0.1251
+      ],
+      [
+        -0.0349,
+        -0.3675,
+        0.0,
+        0.0403,
+        0.0471,
+        0.0163,
+        0.0961,
+        0.3353,
+        0.33,
+        0.203,
+        0.1512,
+        0.1315,
+        -0.4116,
+        0.5613,
+        0.0212,
+        0.3915,
+        0.3553,
+        0.393,
+        -0.122,
+        0.6948,
+        -0.0077,
+        -0.1087,
+        0.0482,
+        -0.0325,
+        0.0701,
+        -0.0336,
+        0.0739,
+        0.0015,
+        0.0886,
+        0.047,
+        -0.0198,
+        0.0401,
+        -0.0327,
+        0.1021,
+        0.0398,
+        -0.1833,
+        0.093,
+        0.0973,
+        0.1543,
+        0.0776,
+        0.0412,
+        0.0571,
+        0.0343,
+        -0.0361,
+        1.0,
+        0.252,
+        0.4336,
+        -0.6249,
+        0.1239,
+        -0.2098,
+        -0.0923,
+        -0.0962,
+        0.1306,
+        -0.0323,
+        -0.0556,
+        0.0607,
+        0.1196,
+        0.0633,
+        0.101,
+        -0.2749
+      ],
+      [
+        -0.0378,
+        -0.0399,
+        0.0,
+        -0.0532,
+        0.0542,
+        -0.0328,
+        0.1637,
+        0.1105,
+        0.0815,
+        0.157,
+        0.1897,
+        0.2096,
+        -0.0734,
+        0.1655,
+        0.0864,
+        0.2661,
+        0.0707,
+        0.1557,
+        -0.0641,
+        0.2876,
+        -0.0069,
+        0.0908,
+        0.1993,
+        -0.2112,
+        0.0137,
+        0.1499,
+        -0.1162,
+        -0.1517,
+        0.1242,
+        0.2172,
+        -0.0112,
+        -0.0719,
+        -0.1897,
+        0.0837,
+        0.0428,
+        -0.3331,
+        0.0562,
+        0.0454,
+        0.1961,
+        0.23,
+        -0.0746,
+        0.1065,
+        0.2453,
+        -0.1619,
+        0.252,
+        1.0,
+        0.2014,
+        -0.1201,
+        -0.5705,
+        -0.1281,
+        0.1674,
+        0.2297,
+        0.1044,
+        -0.0102,
+        0.1721,
+        0.008,
+        0.2374,
+        0.0081,
+        0.0355,
+        -0.1627
+      ],
+      [
+        -0.028,
+        -0.3039,
+        0.0,
+        0.0317,
+        0.0254,
+        0.0382,
+        0.0981,
+        0.3675,
+        0.3032,
+        0.17,
+        0.0803,
+        0.0722,
+        -0.33,
+        0.5183,
+        -0.0285,
+        0.3317,
+        0.3368,
+        0.357,
+        -0.1205,
+        0.5888,
+        -0.1947,
+        -0.077,
+        -0.1062,
+        0.071,
+        -0.0399,
+        -0.0729,
+        0.0327,
+        0.1568,
+        0.008,
+        -0.1184,
+        -0.2031,
+        0.0275,
+        0.0953,
+        0.0929,
+        0.0225,
+        -0.133,
+        0.1193,
+        0.1284,
+        0.1147,
+        -0.016,
+        0.0574,
+        -0.0719,
+        -0.1102,
+        0.0322,
+        0.4336,
+        0.2014,
+        1.0,
+        -0.0489,
+        0.3267,
+        -0.74,
+        -0.3573,
+        -0.3452,
+        0.239,
+        0.1367,
+        -0.1686,
+        -0.0025,
+        0.0053,
+        0.0977,
+        0.129,
+        -0.2901
+      ],
+      [
+        0.0148,
+        0.1197,
+        0.0,
+        0.0401,
+        -0.0303,
+        -0.0673,
+        -0.0947,
+        -0.1563,
+        -0.2342,
+        -0.0446,
+        -0.1777,
+        -0.1605,
+        0.2037,
+        -0.2615,
+        0.0256,
+        -0.1975,
+        -0.1089,
+        -0.1526,
+        -0.0205,
+        -0.2586,
+        -0.5197,
+        -0.088,
+        -0.2343,
+        0.0884,
+        -0.2897,
+        0.0769,
+        -0.2337,
+        0.2432,
+        -0.1557,
+        -0.2088,
+        -0.5529,
+        -0.0821,
+        0.2378,
+        -0.2096,
+        0.0977,
+        0.1738,
+        -0.0402,
+        -0.0351,
+        0.0058,
+        -0.2211,
+        -0.139,
+        -0.2281,
+        -0.1831,
+        0.0898,
+        -0.6249,
+        -0.1201,
+        -0.0489,
+        1.0,
+        0.0991,
+        -0.0898,
+        -0.1482,
+        -0.0842,
+        -0.0685,
+        0.4347,
+        0.0279,
+        -0.2872,
+        -0.1486,
+        -0.0142,
+        -0.0549,
+        -0.0543
+      ],
+      [
+        -0.0087,
+        -0.1787,
+        0.0,
+        0.0803,
+        -0.0225,
+        0.0359,
+        -0.1183,
+        0.1146,
+        0.1022,
+        -0.0182,
+        -0.1636,
+        -0.1627,
+        -0.1912,
+        0.1735,
+        -0.0179,
+        -0.0203,
+        0.1628,
+        0.0985,
+        -0.0443,
+        0.1679,
+        -0.2419,
+        -0.1547,
+        -0.2517,
+        0.2044,
+        -0.214,
+        -0.1874,
+        0.0015,
+        0.2422,
+        -0.1439,
+        -0.2984,
+        -0.198,
+        0.0803,
+        0.2495,
+        -0.0273,
+        0.0191,
+        0.2206,
+        0.0299,
+        0.046,
+        -0.0651,
+        -0.2227,
+        0.0426,
+        -0.1358,
+        -0.3155,
+        0.1475,
+        0.1239,
+        -0.5705,
+        0.3267,
+        0.0991,
+        1.0,
+        -0.1916,
+        -0.6479,
+        -0.6619,
+        0.0659,
+        0.1122,
+        -0.3428,
+        -0.1394,
+        -0.1778,
+        0.06,
+        0.0546,
+        -0.1233
+      ],
+      [
+        0.0268,
+        0.1625,
+        0.0,
+        -0.041,
+        0.0046,
+        -0.0121,
+        -0.1563,
+        -0.3124,
+        -0.2775,
+        -0.0865,
+        -0.0946,
+        -0.1015,
+        0.2343,
+        -0.4128,
+        0.0164,
+        -0.2962,
+        -0.2821,
+        -0.3054,
+        0.0385,
+        -0.3843,
+        0.0146,
+        0.0131,
+        0.087,
+        -0.0548,
+        -0.2614,
+        0.2146,
+        -0.3084,
+        -0.2719,
+        -0.0931,
+        0.078,
+        0.1907,
+        0.0355,
+        -0.0479,
+        -0.1281,
+        0.0029,
+        0.1426,
+        -0.0217,
+        -0.032,
+        -0.0529,
+        0.0849,
+        -0.1057,
+        0.0978,
+        0.0515,
+        -0.0333,
+        -0.2098,
+        -0.1281,
+        -0.74,
+        -0.0898,
+        -0.1916,
+        1.0,
+        0.2256,
+        0.2995,
+        -0.1775,
+        -0.3916,
+        0.271,
+        -0.2957,
+        0.0953,
+        -0.0011,
+        -0.0201,
+        -0.0296
+      ],
+      [
+        0.0212,
+        0.1554,
+        0.0,
+        0.0149,
+        -0.008,
+        0.0348,
+        0.0925,
+        -0.001,
+        -0.0805,
+        0.042,
+        0.1262,
+        0.0935,
+        0.0689,
+        -0.0623,
+        -0.0057,
+        0.0285,
+        -0.0763,
+        -0.0375,
+        0.0993,
+        -0.2227,
+        0.248,
+        0.0167,
+        0.173,
+        -0.1049,
+        0.1713,
+        0.044,
+        0.0715,
+        -0.1402,
+        0.1035,
+        0.1854,
+        0.1632,
+        -0.0656,
+        -0.1434,
+        0.0252,
+        -0.0523,
+        -0.1376,
+        -0.0639,
+        -0.0603,
+        -0.0138,
+        0.0946,
+        0.0808,
+        0.0942,
+        0.2056,
+        -0.0172,
+        -0.0923,
+        0.1674,
+        -0.3573,
+        -0.1482,
+        -0.6479,
+        0.2256,
+        1.0,
+        0.8535,
+        -0.1819,
+        -0.044,
+        0.2983,
+        0.0901,
+        0.0439,
+        -0.0822,
+        -0.0629,
+        0.203
+      ],
+      [
+        0.0244,
+        0.1601,
+        0.0,
+        0.0221,
+        0.0075,
+        -0.0242,
+        0.0813,
+        -0.0257,
+        -0.1579,
+        0.0856,
+        0.1199,
+        0.0789,
+        0.0843,
+        -0.0969,
+        0.0048,
+        0.0238,
+        -0.082,
+        -0.0433,
+        0.0461,
+        -0.1975,
+        0.0645,
+        -0.0152,
+        0.1825,
+        -0.1573,
+        0.0411,
+        0.492,
+        -0.2667,
+        -0.2622,
+        -0.0041,
+        0.2146,
+        0.1043,
+        -0.1116,
+        -0.1333,
+        -0.1276,
+        -0.006,
+        -0.1322,
+        -0.0417,
+        -0.0474,
+        0.017,
+        0.1773,
+        -0.0932,
+        0.0728,
+        0.26,
+        -0.0319,
+        -0.0962,
+        0.2297,
+        -0.3452,
+        -0.0842,
+        -0.6619,
+        0.2995,
+        0.8535,
+        1.0,
+        -0.2764,
+        -0.1253,
+        0.7014,
+        -0.0929,
+        0.1339,
+        -0.0604,
+        -0.0521,
+        -0.0274
+      ],
+      [
+        -0.0093,
+        -0.0884,
+        0.0,
+        -0.2147,
+        0.045,
+        0.0397,
+        0.0102,
+        0.0487,
+        0.2654,
+        -0.1627,
+        0.0046,
+        0.1017,
+        -0.083,
+        0.0671,
+        0.0114,
+        0.0677,
+        0.0277,
+        0.0473,
+        -0.0419,
+        0.1857,
+        0.1575,
+        0.4651,
+        -0.0147,
+        0.0134,
+        0.0321,
+        -0.2826,
+        0.1727,
+        -0.1705,
+        0.0889,
+        -0.0211,
+        0.2066,
+        0.0366,
+        -0.1759,
+        0.0822,
+        -0.0318,
+        -0.0758,
+        0.0417,
+        0.045,
+        -0.024,
+        0.0181,
+        -0.0093,
+        -0.015,
+        -0.0247,
+        -0.1006,
+        0.1306,
+        0.1044,
+        0.239,
+        -0.0685,
+        0.0659,
+        -0.1775,
+        -0.1819,
+        -0.2764,
+        1.0,
+        -0.0658,
+        -0.3144,
+        0.2356,
+        0.0369,
+        0.029,
+        0.0182,
+        -0.0881
+      ],
+      [
+        -0.0349,
+        -0.1387,
+        0.0,
+        0.0842,
+        -0.0103,
+        -0.039,
+        0.002,
+        0.1336,
+        0.0785,
+        0.1272,
+        -0.0774,
+        -0.0303,
+        -0.0295,
+        0.1849,
+        0.0254,
+        0.1126,
+        0.1493,
+        0.1433,
+        -0.0703,
+        0.189,
+        -0.3946,
+        -0.2193,
+        -0.2355,
+        0.1047,
+        -0.0804,
+        -0.1792,
+        0.0577,
+        0.5532,
+        -0.0079,
+        -0.2421,
+        -0.653,
+        -0.103,
+        0.2614,
+        -0.097,
+        0.125,
+        -0.0103,
+        -0.0304,
+        -0.0191,
+        0.1712,
+        -0.3037,
+        -0.0344,
+        -0.2394,
+        -0.1862,
+        0.1783,
+        -0.0323,
+        -0.0102,
+        0.1367,
+        0.4347,
+        0.1122,
+        -0.3916,
+        -0.044,
+        -0.1253,
+        -0.0658,
+        1.0,
+        -0.1878,
+        -0.0536,
+        -0.1673,
+        -0.0311,
+        -0.0402,
+        0.3686
+      ],
+      [
+        0.0247,
+        0.0806,
+        0.0,
+        0.0338,
+        0.0217,
+        -0.0916,
+        0.0039,
+        -0.0534,
+        -0.1909,
+        0.1123,
+        0.0488,
+        0.0001,
+        0.0813,
+        -0.1022,
+        0.0147,
+        -0.0045,
+        -0.0477,
+        -0.0333,
+        -0.0665,
+        -0.0705,
+        -0.2279,
+        -0.0666,
+        0.1026,
+        -0.1423,
+        -0.1713,
+        0.9498,
+        -0.6542,
+        -0.3238,
+        -0.1803,
+        0.14,
+        -0.0211,
+        -0.1309,
+        -0.0542,
+        -0.3,
+        0.0736,
+        -0.0474,
+        0.0175,
+        0.0041,
+        0.0709,
+        0.207,
+        -0.2932,
+        0.0059,
+        0.197,
+        -0.0102,
+        -0.0556,
+        0.1721,
+        -0.1686,
+        0.0279,
+        -0.3428,
+        0.271,
+        0.2983,
+        0.7014,
+        -0.3144,
+        -0.1878,
+        1.0,
+        -0.3304,
+        0.2265,
+        0.0091,
+        -0.0009,
+        -0.3228
+      ],
+      [
+        0.0028,
+        0.0526,
+        0.0,
+        -0.0884,
+        0.0159,
+        0.1147,
+        0.1312,
+        0.061,
+        0.2162,
+        -0.1249,
+        0.1131,
+        0.1679,
+        -0.0467,
+        0.0901,
+        -0.0255,
+        0.0918,
+        -0.0188,
+        0.0255,
+        0.1066,
+        -0.0172,
+        0.6409,
+        0.2906,
+        0.1392,
+        0.0068,
+        0.8564,
+        -0.3789,
+        0.8179,
+        -0.0404,
+        0.215,
+        0.2053,
+        0.4142,
+        0.0006,
+        -0.2451,
+        0.2761,
+        -0.1494,
+        -0.1743,
+        -0.011,
+        -0.0087,
+        -0.1281,
+        0.0331,
+        0.2421,
+        0.0979,
+        0.1875,
+        -0.0547,
+        0.0607,
+        0.008,
+        -0.0025,
+        -0.2872,
+        -0.1394,
+        -0.2957,
+        0.0901,
+        -0.0929,
+        0.2356,
+        -0.0536,
+        -0.3304,
+        1.0,
+        -0.0657,
+        -0.0323,
+        -0.0184,
+        0.3332
+      ],
+      [
+        -0.0327,
+        -0.0966,
+        0.0,
+        -0.0817,
+        -0.0098,
+        -0.0486,
+        -0.1525,
+        -0.0093,
+        0.0471,
+        0.0563,
+        0.048,
+        0.0565,
+        0.0454,
+        0.0109,
+        0.0343,
+        0.062,
+        0.0172,
+        0.0374,
+        -0.3987,
+        0.1573,
+        0.0169,
+        0.118,
+        0.0955,
+        -0.096,
+        -0.0508,
+        0.2325,
+        -0.1714,
+        -0.2775,
+        0.0004,
+        0.0985,
+        0.1189,
+        -0.0279,
+        -0.1097,
+        -0.1046,
+        -0.0181,
+        -0.0841,
+        0.1669,
+        0.1595,
+        0.1267,
+        0.1089,
+        -0.15,
+        0.0647,
+        0.1067,
+        -0.0845,
+        0.1196,
+        0.2374,
+        0.0053,
+        -0.1486,
+        -0.1778,
+        0.0953,
+        0.0439,
+        0.1339,
+        0.0369,
+        -0.1673,
+        0.2265,
+        -0.0657,
+        1.0,
+        0.1533,
+        0.173,
+        -0.1117
+      ],
+      [
+        -0.0457,
+        -0.2715,
+        0.0,
+        -0.154,
+        -0.169,
+        0.0609,
+        -0.0724,
+        0.0544,
+        -0.0074,
+        0.0355,
+        -0.092,
+        0.0075,
+        0.0747,
+        -0.0154,
+        -0.032,
+        -0.0436,
+        -0.0604,
+        -0.0559,
+        -0.1148,
+        0.0946,
+        -0.0927,
+        -0.0369,
+        -0.1201,
+        0.1123,
+        -0.0076,
+        0.0348,
+        -0.0152,
+        0.0143,
+        -0.069,
+        -0.1034,
+        -0.0235,
+        -0.0151,
+        0.0608,
+        -0.0418,
+        -0.0475,
+        -0.0154,
+        0.9868,
+        0.9522,
+        0.023,
+        -0.0763,
+        0.0105,
+        -0.0814,
+        -0.1256,
+        0.0635,
+        0.0633,
+        0.0081,
+        0.0977,
+        -0.0142,
+        0.06,
+        -0.0011,
+        -0.0822,
+        -0.0604,
+        0.029,
+        -0.0311,
+        0.0091,
+        -0.0323,
+        0.1533,
+        1.0,
+        0.8485,
+        -0.0488
+      ],
+      [
+        -0.0575,
+        -0.2783,
+        0.0,
+        -0.1489,
+        -0.1247,
+        0.1421,
+        -0.027,
+        0.1156,
+        0.0106,
+        0.0958,
+        -0.0184,
+        0.0543,
+        0.0693,
+        0.0326,
+        -0.0226,
+        0.0276,
+        -0.047,
+        -0.0176,
+        -0.1476,
+        0.1314,
+        -0.0796,
+        -0.0342,
+        -0.0857,
+        0.1352,
+        0.0041,
+        0.0191,
+        0.0052,
+        0.0176,
+        -0.064,
+        -0.0754,
+        -0.0244,
+        -0.0032,
+        0.057,
+        -0.0168,
+        -0.0696,
+        -0.0983,
+        0.8631,
+        0.8997,
+        0.0682,
+        -0.0625,
+        0.0477,
+        -0.0478,
+        -0.0978,
+        0.0949,
+        0.101,
+        0.0355,
+        0.129,
+        -0.0549,
+        0.0546,
+        -0.0201,
+        -0.0629,
+        -0.0521,
+        0.0182,
+        -0.0402,
+        -0.0009,
+        -0.0184,
+        0.173,
+        0.8485,
+        1.0,
+        -0.0466
+      ],
+      [
+        -0.005,
+        0.0597,
+        0.0,
+        -0.0003,
+        -0.031,
+        0.0481,
+        -0.0271,
+        -0.1481,
+        -0.0332,
+        -0.0689,
+        -0.053,
+        -0.0135,
+        0.1816,
+        -0.2145,
+        -0.0594,
+        -0.1725,
+        -0.1772,
+        -0.1869,
+        0.1536,
+        -0.2581,
+        0.4069,
+        -0.0944,
+        0.0193,
+        0.0628,
+        0.2836,
+        -0.3947,
+        0.425,
+        0.2063,
+        0.098,
+        -0.0363,
+        0.0792,
+        0.0256,
+        0.0718,
+        0.0646,
+        -0.0913,
+        0.0548,
+        -0.0572,
+        -0.056,
+        -0.0415,
+        -0.1636,
+        0.1645,
+        0.0337,
+        -0.0319,
+        0.1251,
+        -0.2749,
+        -0.1627,
+        -0.2901,
+        -0.0543,
+        -0.1233,
+        -0.0296,
+        0.203,
+        -0.0274,
+        -0.0881,
+        0.3686,
+        -0.3228,
+        0.3332,
+        -0.1117,
+        -0.0488,
+        -0.0466,
+        1.0
+      ]
+    ],
+    "top_pairs": [
+      {
+        "concept_a": "RR_std_ms",
+        "concept_b": "RR_cv",
+        "spearman_rho": 0.9868,
+        "abs_rho": 0.9868,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "RR_std_ms",
+        "concept_b": "RMSSD_ms",
+        "spearman_rho": 0.9681,
+        "abs_rho": 0.9681,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "QTc_Bazett",
+        "concept_b": "QTc_Fridericia",
+        "spearman_rho": 0.9583,
+        "abs_rho": 0.9583,
+        "n_obs": 2102
+      },
+      {
+        "concept_a": "RMSSD_ms",
+        "concept_b": "RR_cv",
+        "spearman_rho": 0.9522,
+        "abs_rho": 0.9522,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "S_amp_V1",
+        "concept_b": "QRS_net_V1",
+        "spearman_rho": 0.9498,
+        "abs_rho": 0.9498,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "T_amp_V5",
+        "concept_b": "T_amp_lat",
+        "spearman_rho": 0.9163,
+        "abs_rho": 0.9163,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "QT_dur",
+        "concept_b": "QTc_Fridericia",
+        "spearman_rho": 0.9014,
+        "abs_rho": 0.9014,
+        "n_obs": 2102
+      },
+      {
+        "concept_a": "RMSSD_ms",
+        "concept_b": "pNN50",
+        "spearman_rho": 0.8997,
+        "abs_rho": 0.8997,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "RR_std_ms",
+        "concept_b": "pNN50",
+        "spearman_rho": 0.8631,
+        "abs_rho": 0.8631,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "T_amp_II",
+        "concept_b": "T_amp_inf",
+        "spearman_rho": 0.8628,
+        "abs_rho": 0.8628,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "T_amp_II",
+        "concept_b": "T_amp_V5",
+        "spearman_rho": 0.8594,
+        "abs_rho": 0.8594,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "R_amp_V5",
+        "concept_b": "QRS_net_V6",
+        "spearman_rho": 0.8564,
+        "abs_rho": 0.8564,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "R_amp_V1",
+        "concept_b": "R_S_ratio_V1",
+        "spearman_rho": 0.8535,
+        "abs_rho": 0.8535,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "RR_cv",
+        "concept_b": "pNN50",
+        "spearman_rho": 0.8485,
+        "abs_rho": 0.8485,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "Sokolow_Lyon",
+        "concept_b": "QRS_net_V6",
+        "spearman_rho": 0.8179,
+        "abs_rho": 0.8179,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "T_amp_II",
+        "concept_b": "T_amp_lat",
+        "spearman_rho": 0.8029,
+        "abs_rho": 0.8029,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "R_amp_V5",
+        "concept_b": "Sokolow_Lyon",
+        "spearman_rho": 0.7915,
+        "abs_rho": 0.7915,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "R_amp_II",
+        "concept_b": "QRS_axis_deg",
+        "spearman_rho": 0.7529,
+        "abs_rho": 0.7529,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "QT_dur",
+        "concept_b": "QTc_Bazett",
+        "spearman_rho": 0.7505,
+        "abs_rho": 0.7505,
+        "n_obs": 2102
+      },
+      {
+        "concept_a": "Q_amp_lat",
+        "concept_b": "Q_R_ratio_lat",
+        "spearman_rho": -0.74,
+        "abs_rho": 0.74,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "S_amp_V1",
+        "concept_b": "Sokolow_Lyon",
+        "spearman_rho": -0.7208,
+        "abs_rho": 0.7208,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "R_S_ratio_V1",
+        "concept_b": "QRS_net_V1",
+        "spearman_rho": 0.7014,
+        "abs_rho": 0.7014,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "Q_amp_II",
+        "concept_b": "Q_amp_inf",
+        "spearman_rho": 0.6948,
+        "abs_rho": 0.6948,
+        "n_obs": 2098
+      },
+      {
+        "concept_a": "ST_dev_ant",
+        "concept_b": "ST_dev_max_abs",
+        "spearman_rho": 0.6694,
+        "abs_rho": 0.6694,
+        "n_obs": 2103
+      },
+      {
+        "concept_a": "Q_R_ratio_ant",
+        "concept_b": "R_S_ratio_V1",
+        "spearman_rho": -0.6619,
+        "abs_rho": 0.6619,
+        "n_obs": 2103
+      }
+    ]
+  },
+  "model_alignment": {
+    "runs": [
+      {
+        "run_name": "superdiagnostic_clinical_12lead_cbm_independent",
+        "model_type": "cbm_independent",
+        "input_sr": 100,
+        "mean_spearman_vs_gt": 0.8671,
+        "mean_cosine_vs_gt": 0.8944,
+        "per_class_spearman_vs_gt": {
+          "NORM": 0.7983,
+          "MI": 0.9079,
+          "STTC": 0.8862,
+          "CD": 0.8876,
+          "HYP": 0.8556
+        },
+        "per_class_cosine_vs_gt": {
+          "NORM": 0.8473,
+          "MI": 0.8777,
+          "STTC": 0.921,
+          "CD": 0.9275,
+          "HYP": 0.8982
+        }
+      },
+      {
+        "run_name": "superdiagnostic_clinical_12lead_cbm_independent_500hz",
+        "model_type": "cbm_independent",
+        "input_sr": 500,
+        "mean_spearman_vs_gt": 0.8928,
+        "mean_cosine_vs_gt": 0.9175,
+        "per_class_spearman_vs_gt": {
+          "NORM": 0.824,
+          "MI": 0.9354,
+          "STTC": 0.8678,
+          "CD": 0.9166,
+          "HYP": 0.9201
+        },
+        "per_class_cosine_vs_gt": {
+          "NORM": 0.8762,
+          "MI": 0.9044,
+          "STTC": 0.9099,
+          "CD": 0.9632,
+          "HYP": 0.9337
+        }
+      },
+      {
+        "run_name": "superdiagnostic_clinical_12lead_cbm_joint",
+        "model_type": "cbm_joint",
+        "input_sr": 100,
+        "mean_spearman_vs_gt": 0.5361,
+        "mean_cosine_vs_gt": 0.5071,
+        "per_class_spearman_vs_gt": {
+          "NORM": 0.5902,
+          "MI": 0.5309,
+          "STTC": 0.4936,
+          "CD": 0.55,
+          "HYP": 0.516
+        },
+        "per_class_cosine_vs_gt": {
+          "NORM": 0.5127,
+          "MI": 0.5134,
+          "STTC": 0.4852,
+          "CD": 0.4535,
+          "HYP": 0.5708
+        }
+      },
+      {
+        "run_name": "superdiagnostic_clinical_12lead_cbm_joint_500hz",
+        "model_type": "cbm_joint",
+        "input_sr": 500,
+        "mean_spearman_vs_gt": 0.6496,
+        "mean_cosine_vs_gt": 0.6642,
+        "per_class_spearman_vs_gt": {
+          "NORM": 0.565,
+          "MI": 0.5999,
+          "STTC": 0.694,
+          "CD": 0.6951,
+          "HYP": 0.6941
+        },
+        "per_class_cosine_vs_gt": {
+          "NORM": 0.5788,
+          "MI": 0.6062,
+          "STTC": 0.755,
+          "CD": 0.6546,
+          "HYP": 0.7266
+        }
+      },
+      {
+        "run_name": "superdiagnostic_clinical_12lead_cbm_sequential",
+        "model_type": "cbm_sequential",
+        "input_sr": 100,
+        "mean_spearman_vs_gt": 0.741,
+        "mean_cosine_vs_gt": 0.743,
+        "per_class_spearman_vs_gt": {
+          "NORM": 0.7044,
+          "MI": 0.7283,
+          "STTC": 0.7294,
+          "CD": 0.7954,
+          "HYP": 0.7478
+        },
+        "per_class_cosine_vs_gt": {
+          "NORM": 0.7101,
+          "MI": 0.6989,
+          "STTC": 0.8406,
+          "CD": 0.6965,
+          "HYP": 0.7688
+        }
+      },
+      {
+        "run_name": "superdiagnostic_clinical_12lead_cbm_sequential_500hz",
+        "model_type": "cbm_sequential",
+        "input_sr": 500,
+        "mean_spearman_vs_gt": 0.7168,
+        "mean_cosine_vs_gt": 0.7286,
+        "per_class_spearman_vs_gt": {
+          "NORM": 0.6568,
+          "MI": 0.628,
+          "STTC": 0.7072,
+          "CD": 0.8428,
+          "HYP": 0.749
+        },
+        "per_class_cosine_vs_gt": {
+          "NORM": 0.7115,
+          "MI": 0.677,
+          "STTC": 0.8262,
+          "CD": 0.709,
+          "HYP": 0.7191
+        }
+      }
+    ],
+    "pairwise": [
+      {
+        "pair": "Ind vs Seq (100 Hz)",
+        "run_a": "superdiagnostic_clinical_12lead_cbm_independent",
+        "run_b": "superdiagnostic_clinical_12lead_cbm_sequential",
+        "mean_cosine": 0.8774,
+        "mean_spearman": 0.8842
+      },
+      {
+        "pair": "Ind vs Seq (500 Hz)",
+        "run_a": "superdiagnostic_clinical_12lead_cbm_independent_500hz",
+        "run_b": "superdiagnostic_clinical_12lead_cbm_sequential_500hz",
+        "mean_cosine": 0.8274,
+        "mean_spearman": 0.8178
+      },
+      {
+        "pair": "Sequential 100 vs 500 Hz",
+        "run_a": "superdiagnostic_clinical_12lead_cbm_sequential",
+        "run_b": "superdiagnostic_clinical_12lead_cbm_sequential_500hz",
+        "mean_cosine": 0.9389,
+        "mean_spearman": 0.915
+      },
+      {
+        "pair": "Independent 100 vs 500 Hz",
+        "run_a": "superdiagnostic_clinical_12lead_cbm_independent",
+        "run_b": "superdiagnostic_clinical_12lead_cbm_independent_500hz",
+        "mean_cosine": 0.983,
+        "mean_spearman": 0.9616
+      },
+      {
+        "pair": "Joint 100 vs 500 Hz",
+        "run_a": "superdiagnostic_clinical_12lead_cbm_joint",
+        "run_b": "superdiagnostic_clinical_12lead_cbm_joint_500hz",
+        "mean_cosine": 0.7853,
+        "mean_spearman": 0.7468
+      }
+    ]
+  }
+}
